@@ -1,0 +1,276 @@
+extends Node3D
+
+const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+const SEGMENT_LENGTH: float = 40.0
+const KEEP_AHEAD: int = 5
+const KEEP_BEHIND: int = 2
+
+var player: RunnerPlayer
+var camera: Camera3D
+var world_root: Node3D
+var hud_label: Label
+var message_label: Label
+var segments: Dictionary = {}
+var next_segment_index: int = -2
+var distance_m: float = 0.0
+var coins: int = 0
+var game_over: bool = false
+
+func _ready() -> void:
+	_setup_world()
+	_setup_player()
+	_setup_camera()
+	_setup_hud()
+	_setup_input()
+	for index in range(-2, 5):
+		_create_segment(index)
+	next_segment_index = 5
+
+func _process(_delta: float) -> void:
+	if player == null:
+		return
+	if not game_over:
+		distance_m = maxf(distance_m, -player.global_position.z)
+		_update_hud()
+		_maintain_segments()
+		_update_camera()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if game_over:
+		if event.is_action_pressed("ui_accept"):
+			get_tree().reload_current_scene()
+		return
+	if event.is_action_pressed("move_left"):
+		player.move_left()
+	elif event.is_action_pressed("move_right"):
+		player.move_right()
+	elif event.is_action_pressed("jump"):
+		player.jump()
+	elif event.is_action_pressed("slide"):
+		player.slide()
+
+func _setup_world() -> void:
+	world_root = Node3D.new()
+	world_root.name = "World"
+	add_child(world_root)
+
+	var world_environment := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.93, 0.61, 0.43)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(1.0, 0.78, 0.62)
+	environment.ambient_light_energy = 0.8
+	world_environment.environment = environment
+	add_child(world_environment)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48.0, -25.0, 0.0)
+	sun.light_energy = 1.1
+	sun.shadow_enabled = true
+	add_child(sun)
+
+func _setup_player() -> void:
+	player = PLAYER_SCRIPT.new()
+	player.name = "Player"
+	player.position = Vector3(0.0, 1.0, -3.0)
+	player.hit_obstacle.connect(_on_player_hit)
+	add_child(player)
+
+func _setup_camera() -> void:
+	camera = Camera3D.new()
+	camera.name = "FollowCamera"
+	camera.position = Vector3(0.0, 5.0, 9.5)
+	camera.rotation_degrees = Vector3(-17.0, 0.0, 0.0)
+	camera.current = true
+	add_child(camera)
+
+func _setup_hud() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+
+	hud_label = Label.new()
+	hud_label.position = Vector2(24, 20)
+	hud_label.add_theme_font_size_override("font_size", 26)
+	layer.add_child(hud_label)
+
+	message_label = Label.new()
+	message_label.anchor_left = 0.5
+	message_label.anchor_top = 0.38
+	message_label.anchor_right = 0.5
+	message_label.anchor_bottom = 0.62
+	message_label.offset_left = -250
+	message_label.offset_right = 250
+	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	message_label.add_theme_font_size_override("font_size", 30)
+	message_label.text = "A / D or arrows: lanes    SPACE: jump    S: slide"
+	layer.add_child(message_label)
+
+func _setup_input() -> void:
+	_add_key_action("move_left", KEY_A)
+	_add_key_action("move_left", KEY_LEFT)
+	_add_key_action("move_right", KEY_D)
+	_add_key_action("move_right", KEY_RIGHT)
+	_add_key_action("jump", KEY_SPACE)
+	_add_key_action("jump", KEY_UP)
+	_add_key_action("slide", KEY_S)
+	_add_key_action("slide", KEY_DOWN)
+
+func _add_key_action(action: String, key: Key) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	var event := InputEventKey.new()
+	event.physical_keycode = key
+	InputMap.action_add_event(action, event)
+
+func _maintain_segments() -> void:
+	var player_segment := int(floor(-player.global_position.z / SEGMENT_LENGTH))
+	while next_segment_index <= player_segment + KEEP_AHEAD:
+		_create_segment(next_segment_index)
+		next_segment_index += 1
+
+	var to_remove: Array[int] = []
+	for index in segments.keys():
+		if int(index) < player_segment - KEEP_BEHIND:
+			to_remove.append(int(index))
+	for index in to_remove:
+		var node: Node = segments[index]
+		if is_instance_valid(node):
+			node.queue_free()
+		segments.erase(index)
+
+func _create_segment(index: int) -> void:
+	if segments.has(index):
+		return
+	var segment := Node3D.new()
+	segment.name = "RoadSegment_%d" % index
+	segment.position.z = -float(index) * SEGMENT_LENGTH - SEGMENT_LENGTH * 0.5
+	world_root.add_child(segment)
+	segments[index] = segment
+
+	var lane_count := _lanes_for_segment(index)
+	var road_width := float(lane_count) * 3.0 + 1.4
+	_add_box(segment, Vector3(road_width, 0.35, SEGMENT_LENGTH), Vector3(0, -0.2, 0), Color(0.34, 0.25, 0.21), "Road")
+	_add_box(segment, Vector3(0.18, 0.08, SEGMENT_LENGTH), Vector3(-road_width * 0.5, 0.02, 0), Color(0.88, 0.72, 0.48), "Kerb")
+	_add_box(segment, Vector3(0.18, 0.08, SEGMENT_LENGTH), Vector3(road_width * 0.5, 0.02, 0), Color(0.88, 0.72, 0.48), "Kerb")
+
+	if lane_count > 1:
+		for lane in range(1, lane_count):
+			var x := (float(lane) - float(lane_count) * 0.5) * 3.0 + 1.5
+			_add_box(segment, Vector3(0.045, 0.025, SEGMENT_LENGTH - 1.0), Vector3(x, 0.0, 0), Color(0.82, 0.72, 0.57), "LaneMark")
+
+	_add_street_props(segment, road_width, index)
+	_add_segment_items(segment, lane_count, index)
+
+func _lanes_for_segment(index: int) -> int:
+	# Vary the available road width to prototype narrow lanes and wider city roads.
+	var pattern := posmod(index, 5)
+	return [1, 2, 3, 4, 5][pattern]
+
+func _add_segment_items(segment: Node3D, lane_count: int, index: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = abs(hash("mumbai_dash_segment_%d" % index))
+	for row in range(1, 4):
+		var local_z := -float(row) * 9.0
+		var lane := rng.randi_range(0, lane_count - 1)
+		var x := (float(lane) - float(lane_count - 1) * 0.5) * 3.0
+		if rng.randf() < 0.62:
+			_add_obstacle(segment, Vector3(x, 0.75, local_z), rng.randi_range(0, 2))
+		else:
+			_add_coin(segment, Vector3(x, 1.15, local_z))
+
+func _add_obstacle(parent: Node3D, at: Vector3, kind: int) -> void:
+	var obstacle := StaticBody3D.new()
+	obstacle.name = "StreetObstacle"
+	obstacle.position = at
+	obstacle.add_to_group("hazards")
+	var size := Vector3(1.25, 1.5, 0.9)
+	var color := Color(0.75, 0.32, 0.12)
+	if kind == 1:
+		size = Vector3(1.7, 0.8, 0.8)
+		color = Color(0.84, 0.68, 0.28)
+	elif kind == 2:
+		size = Vector3(1.0, 2.0, 0.8)
+		color = Color(0.28, 0.38, 0.43)
+	var shape_node := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	shape_node.shape = shape
+	obstacle.add_child(shape_node)
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh_instance.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.9
+	mesh_instance.material_override = material
+	obstacle.add_child(mesh_instance)
+	parent.add_child(obstacle)
+
+func _add_coin(parent: Node3D, at: Vector3) -> void:
+	var coin := Area3D.new()
+	coin.name = "Coin"
+	coin.position = at
+	coin.body_entered.connect(_on_coin_body_entered.bind(coin))
+	var shape_node := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 0.65
+	shape_node.shape = sphere
+	coin.add_child(shape_node)
+	var visual := MeshInstance3D.new()
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = 0.32
+	cylinder.bottom_radius = 0.32
+	cylinder.height = 0.12
+	visual.mesh = cylinder
+	visual.rotation_degrees.x = 90.0
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(1.0, 0.72, 0.12)
+	material.metallic = 0.65
+	visual.material_override = material
+	coin.add_child(visual)
+	parent.add_child(coin)
+
+func _on_coin_body_entered(body: Node3D, coin: Area3D) -> void:
+	if body == player and is_instance_valid(coin):
+		coins += 1
+		coin.queue_free()
+		_update_hud()
+
+func _add_street_props(segment: Node3D, road_width: float, index: int) -> void:
+	var side_x := road_width * 0.5 + 2.2
+	for side in [-1.0, 1.0]:
+		var building_height := 5.0 + float(posmod(index + int(side), 3)) * 1.4
+		var building_color := Color(0.64, 0.39, 0.25) if side < 0.0 else Color(0.78, 0.57, 0.37)
+		_add_box(segment, Vector3(3.2, building_height, SEGMENT_LENGTH), Vector3(side * side_x, building_height * 0.5 - 0.1, 0), building_color, "StreetBuilding")
+		_add_box(segment, Vector3(0.8, 1.0, 0.12), Vector3(side * side_x, 1.7, -8.0), Color(0.17, 0.32, 0.34), "ShopWindow")
+
+func _add_box(parent: Node3D, size: Vector3, at: Vector3, color: Color, node_name: String) -> void:
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	instance.mesh = mesh
+	instance.position = at
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.9
+	instance.material_override = material
+	parent.add_child(instance)
+
+func _update_camera() -> void:
+	var target := player.global_position + Vector3(0.0, 5.0, 9.5)
+	camera.global_position = camera.global_position.lerp(target, 0.08)
+	camera.look_at(player.global_position + Vector3(0.0, 1.0, -7.0), Vector3.UP)
+
+func _update_hud() -> void:
+	hud_label.text = "MUMBAI DASH     Distance: %dm     Coins: %d" % [int(distance_m), coins]
+
+func _on_player_hit() -> void:
+	if game_over:
+		return
+	game_over = true
+	player.is_active = false
+	message_label.text = "RUN OVER\nDistance: %dm   Coins: %d\nPress ENTER to run again" % [int(distance_m), coins]
