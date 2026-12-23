@@ -15,6 +15,7 @@ var next_segment_index: int = -2
 var distance_m: float = 0.0
 var coins: int = 0
 var game_over: bool = false
+var active_segment_index: int = -999
 
 func _ready() -> void:
 	_setup_world()
@@ -126,6 +127,9 @@ func _add_key_action(action: String, key: Key) -> void:
 
 func _maintain_segments() -> void:
 	var player_segment := int(floor(-player.global_position.z / SEGMENT_LENGTH))
+	if player_segment != active_segment_index:
+		active_segment_index = player_segment
+		player.set_lane_count(_lanes_for_segment(player_segment))
 	while next_segment_index <= player_segment + KEEP_AHEAD:
 		_create_segment(next_segment_index)
 		next_segment_index += 1
@@ -152,6 +156,15 @@ func _create_segment(index: int) -> void:
 	var lane_count := _lanes_for_segment(index)
 	var road_width := float(lane_count) * 3.0 + 1.4
 	_add_box(segment, Vector3(road_width, 0.35, SEGMENT_LENGTH), Vector3(0, -0.2, 0), Color(0.34, 0.25, 0.21), "Road")
+	var road_body := StaticBody3D.new()
+	road_body.name = "RoadCollision"
+	var road_shape_node := CollisionShape3D.new()
+	var road_shape := BoxShape3D.new()
+	road_shape.size = Vector3(road_width, 0.35, SEGMENT_LENGTH)
+	road_shape_node.shape = road_shape
+	road_shape_node.position = Vector3(0, -0.2, 0)
+	road_body.add_child(road_shape_node)
+	segment.add_child(road_body)
 	_add_box(segment, Vector3(0.18, 0.08, SEGMENT_LENGTH), Vector3(-road_width * 0.5, 0.02, 0), Color(0.88, 0.72, 0.48), "Kerb")
 	_add_box(segment, Vector3(0.18, 0.08, SEGMENT_LENGTH), Vector3(road_width * 0.5, 0.02, 0), Color(0.88, 0.72, 0.48), "Kerb")
 
