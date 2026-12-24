@@ -237,7 +237,7 @@ func _add_tapered_road(segment: Node3D, index: int) -> void:
 	var center_width := _road_width_for_segment(index)
 	var rear_width := lerpf(_road_width_for_segment(index - 1), center_width, 0.5)
 	var forward_width := lerpf(center_width, _road_width_for_segment(index + 1), 0.5)
-	var road_color := Color(0.34, 0.25, 0.21)
+	var road_color := Color(0.25, 0.28, 0.29) if season_name == "Monsoon" else Color(0.34, 0.25, 0.21)
 	var kerb_color := Color(0.88, 0.72, 0.48)
 	var sections := 12
 	for section in range(sections):
@@ -429,7 +429,7 @@ func _on_coin_body_entered(body: Node3D, coin: Area3D) -> void:
 
 func _add_street_props(segment: Node3D, road_width: float, index: int) -> void:
 	var side_x := road_width * 0.5 + 2.4
-	var district := posmod(index, 4)
+	var district := posmod(floori(float(index) / 6.0), 4)
 	var palettes := [
 		[Color(0.68, 0.43, 0.29), Color(0.82, 0.62, 0.42)],
 		[Color(0.48, 0.55, 0.53), Color(0.78, 0.70, 0.54)],
@@ -449,6 +449,25 @@ func _add_street_props(segment: Node3D, road_width: float, index: int) -> void:
 		else:
 			_add_box(segment, Vector3(0.55, 1.4, 0.55), Vector3(side * (road_width * 0.5 + 1.2), 0.7, -15.0), Color(0.20, 0.39, 0.25), "RoadsidePlanter")
 			_add_box(segment, Vector3(0.9, 0.18, 0.9), Vector3(side * (road_width * 0.5 + 1.2), 1.42, -15.0), Color(0.16, 0.34, 0.20), "RoadsideTreeCanopy")
+
+	# Four repeating Mumbai-inspired streetscape zones, each lasting several segments.
+	var zone := posmod(floori(float(index) / 6.0), 4)
+	if zone == 1:
+		# Railway-side stretch: platform edge markings and station-side structures.
+		for side in [-1.0, 1.0]:
+			_add_box(segment, Vector3(0.22, 0.12, SEGMENT_LENGTH), Vector3(side * (road_width * 0.5 + 0.28), 0.08, 0), Color(0.88, 0.72, 0.28), "PlatformEdge")
+			_add_box(segment, Vector3(1.2, 1.0, 0.16), Vector3(side * side_x, 3.0, -13.0), Color(0.13, 0.38, 0.36), "StationSign")
+	elif zone == 2:
+		# Flyover stretch: concrete guard rails and support columns.
+		for side in [-1.0, 1.0]:
+			_add_box(segment, Vector3(0.3, 0.9, SEGMENT_LENGTH), Vector3(side * (road_width * 0.5 + 0.25), 0.42, 0), Color(0.52, 0.53, 0.51), "FlyoverGuardRail")
+			for pillar_z in [-14.0, 14.0]:
+				_add_box(segment, Vector3(0.65, 3.8, 0.65), Vector3(side * (road_width * 0.5 + 2.0), -2.0, pillar_z), Color(0.48, 0.49, 0.47), "FlyoverPillar")
+	elif zone == 3:
+		# Coastal stretch: low sea-facing parapets and distant blue backdrop panels.
+		for side in [-1.0, 1.0]:
+			_add_box(segment, Vector3(0.25, 0.8, SEGMENT_LENGTH), Vector3(side * (road_width * 0.5 + 0.35), 0.35, 0), Color(0.76, 0.72, 0.61), "CoastalParapet")
+			_add_box(segment, Vector3(2.0, 4.0, SEGMENT_LENGTH), Vector3(side * (road_width * 0.5 + 5.0), 1.0, 0), Color(0.34, 0.58, 0.68), "SeaBackdrop")
 
 func _add_box(parent: Node3D, size: Vector3, at: Vector3, color: Color, node_name: String) -> void:
 	var instance := MeshInstance3D.new()
