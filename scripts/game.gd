@@ -84,7 +84,7 @@ func _setup_player() -> void:
 func _setup_camera() -> void:
 	camera = Camera3D.new()
 	camera.name = "FollowCamera"
-	camera.position = Vector3(0.0, 4.2, 7.2)
+	camera.position = Vector3(0.0, 4.0, 6.2)
 	camera.fov = 65.0
 	camera.rotation_degrees = Vector3(-17.0, 0.0, 0.0)
 	camera.current = true
@@ -284,11 +284,11 @@ func _update_camera(delta: float) -> void:
 	var follow_weight := 1.0 - exp(-5.5 * delta)
 	var target := Vector3(
 		0.0,
-		player.global_position.y + 4.2,
-		player.global_position.z + 7.2
+		player.global_position.y + 4.0,
+		player.global_position.z + 6.2
 	)
 	camera.global_position = camera.global_position.lerp(target, follow_weight)
-	camera.look_at(Vector3(0.0, player.global_position.y + 0.9, player.global_position.z - 5.5), Vector3.UP)
+	camera.look_at(Vector3(0.0, player.global_position.y + 0.9, player.global_position.z - 4.8), Vector3.UP)
 
 func _update_hud() -> void:
 	hud_label.text = "MUMBAI DASH     Distance: %dm     Coins: %d" % [int(distance_m), coins]
