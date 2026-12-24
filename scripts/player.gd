@@ -88,10 +88,10 @@ func _setup_character_visual() -> void:
 	# rather than rotating around the centre of each box.
 	left_arm = _make_limb("LeftArm", Vector3(-0.39, 0.43, 0.0), Vector3(0.19, 0.62, 0.22), skin)
 	right_arm = _make_limb("RightArm", Vector3(0.39, 0.43, 0.0), Vector3(0.19, 0.62, 0.22), skin)
-	left_leg = _make_limb("LeftLeg", Vector3(-0.17, -0.25, 0.0), Vector3(0.24, 0.62, 0.27), trousers)
-	right_leg = _make_limb("RightLeg", Vector3(0.17, -0.25, 0.0), Vector3(0.24, 0.62, 0.27), trousers)
+	left_leg = _make_limb("LeftLeg", Vector3(-0.17, -0.18, 0.0), Vector3(0.24, 0.62, 0.27), trousers)
+	right_leg = _make_limb("RightLeg", Vector3(0.17, -0.18, 0.0), Vector3(0.24, 0.62, 0.27), trousers)
 
-	_make_limb_part(left_leg, "LeftShoe", Vector3(0.27, 0.14, 0.42), Vector3(0.0, -0.68, -0.08), shoes)
+	_make_limb_part(left_leg, "LeftShoe", Vector3(0.27, 0.14, 0.42), Vector3(0.0, -0.57, -0.08), shoes)
 	_make_limb_part(right_leg, "RightShoe", Vector3(0.27, 0.14, 0.42), Vector3(0.0, -0.68, -0.08), shoes)
 
 func _make_part(part_name: String, size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
