@@ -1,0 +1,29 @@
+name: Godot project validation
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.3
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip \
+            --output godot.zip
+          unzip -q godot.zip -d godot
+          chmod +x godot/Godot_v4.3-stable_linux.x86_64
+
+      - name: Import project and check scripts
+        run: |
+          godot/Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit
+
+      - name: Run project briefly
+        run: |
+          godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 5
