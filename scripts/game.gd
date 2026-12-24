@@ -14,8 +14,11 @@ var segments: Dictionary = {}
 var next_segment_index: int = -2
 var distance_m: float = 0.0
 var coins: int = 0
+var score: int = 0
 var game_over: bool = false
 var active_segment_index: int = -999
+var tutorial_time_left: float = 7.0
+var season_name: String = "Mumbai season"
 
 func _ready() -> void:
 	_setup_world()
@@ -32,6 +35,11 @@ func _process(delta: float) -> void:
 		return
 	if not game_over:
 		distance_m = maxf(distance_m, -player.global_position.z)
+		score = int(distance_m) + coins * 10
+		if tutorial_time_left > 0.0:
+			tutorial_time_left -= delta
+			if tutorial_time_left <= 0.0:
+				message_label.visible = false
 		_update_hud()
 		_maintain_segments()
 		_update_camera(delta)
@@ -43,6 +51,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if game_over:
 		if event.is_action_pressed("ui_accept"):
 			get_tree().reload_current_scene()
+		return
+	if event.is_action_pressed("pause"):
+		get_tree().paused = not get_tree().paused
 		return
 	if event.is_action_pressed("move_left"):
 		player.move_left()
@@ -58,21 +69,32 @@ func _setup_world() -> void:
 	world_root.name = "World"
 	add_child(world_root)
 
+	var month := int(Time.get_date_dict_from_system().get("month", 1))
+	season_name = _season_for_month(month)
 	var world_environment := WorldEnvironment.new()
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.93, 0.61, 0.43)
+	environment.background_color = Color(0.68, 0.79, 0.84) if season_name == "Monsoon" else Color(0.93, 0.61, 0.43)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(1.0, 0.78, 0.62)
+	environment.ambient_light_color = Color(0.72, 0.79, 0.84) if season_name == "Monsoon" else Color(1.0, 0.78, 0.62)
 	environment.ambient_light_energy = 0.8
 	world_environment.environment = environment
 	add_child(world_environment)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48.0, -25.0, 0.0)
-	sun.light_energy = 1.1
+	sun.light_energy = 0.82 if season_name == "Monsoon" else 1.1
 	sun.shadow_enabled = true
 	add_child(sun)
+
+func _season_for_month(month: int) -> String:
+	if month == 6 or month == 7 or month == 8 or month == 9:
+		return "Monsoon"
+	if month == 3 or month == 4 or month == 5:
+		return "Summer"
+	if month == 10:
+		return "Post-monsoon"
+	return "Winter"
 
 func _setup_player() -> void:
 	player = PLAYER_SCRIPT.new()
@@ -121,6 +143,7 @@ func _setup_input() -> void:
 	_add_key_action("jump", KEY_UP)
 	_add_key_action("slide", KEY_S)
 	_add_key_action("slide", KEY_DOWN)
+	_add_key_action("pause", KEY_ESCAPE)
 
 func _add_key_action(action: String, key: Key) -> void:
 	if not InputMap.has_action(action):
@@ -216,14 +239,23 @@ func _lanes_for_segment(index: int) -> int:
 func _add_segment_items(segment: Node3D, lane_count: int, index: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = abs(hash("mumbai_dash_segment_%d" % index))
+	var previous_hazard_lane := -1
 	for row in range(1, 4):
 		var local_z := -float(row) * 9.0
-		var lane := rng.randi_range(0, lane_count - 1)
-		var x := (float(lane) - float(lane_count - 1) * 0.5) * 3.0
-		if rng.randf() < 0.62:
-			_add_obstacle(segment, Vector3(x, 0.75, local_z), rng.randi_range(0, 3))
-		else:
-			_add_coin(segment, Vector3(x, 1.15, local_z))
+		var safe_lane := rng.randi_range(0, lane_count - 1)
+		if lane_count > 1 and safe_lane == previous_hazard_lane:
+			safe_lane = (safe_lane + 1) % lane_count
+		previous_hazard_lane = safe_lane
+		for lane in range(lane_count):
+			var x := (float(lane) - float(lane_count - 1) * 0.5) * 3.0
+			if lane == safe_lane:
+				if rng.randf() < 0.72:
+					_add_coin(segment, Vector3(x, 1.15, local_z))
+				continue
+			if lane_count == 1 or rng.randf() < 0.42:
+				_add_coin(segment, Vector3(x, 1.15, local_z))
+			else:
+				_add_obstacle(segment, Vector3(x, 0.75, local_z), rng.randi_range(0, 2))
 
 func _add_obstacle(parent: Node3D, at: Vector3, kind: int) -> void:
 	var obstacle := StaticBody3D.new()
@@ -342,12 +374,27 @@ func _on_coin_body_entered(body: Node3D, coin: Area3D) -> void:
 		_update_hud()
 
 func _add_street_props(segment: Node3D, road_width: float, index: int) -> void:
-	var side_x := road_width * 0.5 + 2.2
+	var side_x := road_width * 0.5 + 2.4
+	var district := posmod(index, 4)
+	var palettes := [
+		[Color(0.68, 0.43, 0.29), Color(0.82, 0.62, 0.42)],
+		[Color(0.48, 0.55, 0.53), Color(0.78, 0.70, 0.54)],
+		[Color(0.62, 0.48, 0.38), Color(0.72, 0.60, 0.49)],
+		[Color(0.48, 0.50, 0.53), Color(0.70, 0.66, 0.58)]
+	]
 	for side in [-1.0, 1.0]:
-		var building_height := 5.0 + float(posmod(index + int(side), 3)) * 1.4
-		var building_color := Color(0.64, 0.39, 0.25) if side < 0.0 else Color(0.78, 0.57, 0.37)
-		_add_box(segment, Vector3(3.2, building_height, SEGMENT_LENGTH), Vector3(side * side_x, building_height * 0.5 - 0.1, 0), building_color, "StreetBuilding")
-		_add_box(segment, Vector3(0.8, 1.0, 0.12), Vector3(side * side_x, 1.7, -8.0), Color(0.17, 0.32, 0.34), "ShopWindow")
+		var side_index := 0 if side < 0.0 else 1
+		var building_height := 5.2 + float(posmod(index + side_index, 3)) * 1.5
+		var building_color: Color = palettes[district][side_index]
+		_add_box(segment, Vector3(3.4, building_height, SEGMENT_LENGTH), Vector3(side * side_x, building_height * 0.5 - 0.1, 0), building_color, "StreetBuilding")
+		_add_box(segment, Vector3(1.0, 1.1, 0.14), Vector3(side * side_x, 1.55, -8.0), Color(0.12, 0.28, 0.31), "ShopWindow")
+		if posmod(index + side_index, 2) == 0:
+			_add_box(segment, Vector3(1.7, 0.34, 0.18), Vector3(side * side_x, 2.55, -8.0), Color(0.82, 0.25, 0.12), "LocalShopSign")
+			_add_box(segment, Vector3(0.12, 2.4, 0.12), Vector3(side * (road_width * 0.5 + 0.75), 1.2, -15.0), Color(0.22, 0.23, 0.22), "StreetLightPole")
+			_add_box(segment, Vector3(0.75, 0.12, 0.22), Vector3(side * (road_width * 0.5 + 0.75), 2.38, -15.0), Color(0.92, 0.82, 0.58), "StreetLight")
+		else:
+			_add_box(segment, Vector3(0.55, 1.4, 0.55), Vector3(side * (road_width * 0.5 + 1.2), 0.7, -15.0), Color(0.20, 0.39, 0.25), "RoadsidePlanter")
+			_add_box(segment, Vector3(0.9, 0.18, 0.9), Vector3(side * (road_width * 0.5 + 1.2), 1.42, -15.0), Color(0.16, 0.34, 0.20), "RoadsideTreeCanopy")
 
 func _add_box(parent: Node3D, size: Vector3, at: Vector3, color: Color, node_name: String) -> void:
 	var instance := MeshInstance3D.new()
@@ -374,11 +421,12 @@ func _update_camera(delta: float) -> void:
 	camera.look_at(Vector3(0.0, player.global_position.y + 0.9, player.global_position.z - 4.0), Vector3.UP)
 
 func _update_hud() -> void:
-	hud_label.text = "MUMBAI DASH     Distance: %dm     Coins: %d" % [int(distance_m), coins]
+	hud_label.text = "MUMBAI DASH   %s   Distance: %dm   Coins: %d   Score: %d" % [season_name, int(distance_m), coins, score]
 
 func _on_player_hit() -> void:
 	if game_over:
 		return
 	game_over = true
 	player.is_active = false
-	message_label.text = "RUN OVER\nDistance: %dm   Coins: %d\nPress ENTER to run again" % [int(distance_m), coins]
+	message_label.visible = true
+	message_label.text = "RUN OVER\nDistance: %dm   Coins: %d   Score: %d\nPress ENTER to run again" % [int(distance_m), coins, score]
