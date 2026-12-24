@@ -42,6 +42,13 @@ var challenge_coin_done: bool = false
 var challenge_time_done: bool = false
 var settings_master_volume: float = 0.8
 var settings_camera_fov: float = 60.0
+var total_runs: int = 0
+var total_distance_m: float = 0.0
+var best_coin_run: int = 0
+var run_best_distance: float = 0.0
+var game_over_panel: PanelContainer
+var run_summary_label: Label
+var powerup_status_label: Label
 
 func _ready() -> void:
 	_load_progress()
@@ -75,11 +82,13 @@ func _process(delta: float) -> void:
 			if achievement_timer <= 0.0 and achievement_label != null:
 				achievement_label.visible = false
 		run_time += delta
+		run_best_distance = maxf(run_best_distance, distance_m)
 		_update_challenges()
 		_check_achievements()
 		_update_hud()
 		_maintain_segments()
 		_update_camera(delta)
+		_update_powerup_status()
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Ignore operating-system key-repeat events; one press should cause one lane change.
@@ -186,6 +195,26 @@ func _setup_hud() -> void:
 	message_label.text = "A / D or arrows: lanes    SPACE: jump    S: slide"
 	layer.add_child(message_label)
 
+	powerup_status_label = Label.new()
+	powerup_status_label.position = Vector2(24, 54)
+	powerup_status_label.add_theme_font_size_override("font_size", 16)
+	powerup_status_label.visible = false
+	layer.add_child(powerup_status_label)
+
+	restart_button = Button.new()
+	restart_button.text = "RUN AGAIN"
+	restart_button.anchor_left = 0.5
+	restart_button.anchor_right = 0.5
+	restart_button.anchor_top = 0.5
+	restart_button.anchor_bottom = 0.5
+	restart_button.offset_left = -105.0
+	restart_button.offset_right = 105.0
+	restart_button.offset_top = 92.0
+	restart_button.offset_bottom = 148.0
+	restart_button.visible = false
+	restart_button.pressed.connect(_restart_run)
+	layer.add_child(restart_button)
+
 	if OS.has_feature("android") or OS.has_feature("ios"):
 		_add_touch_button(layer, "LEFT", -370, player.move_left)
 		_add_touch_button(layer, "RIGHT", -280, player.move_right)
@@ -201,19 +230,6 @@ func _setup_hud() -> void:
 		pause_button.offset_bottom = 68.0
 		pause_button.pressed.connect(_toggle_pause)
 		layer.add_child(pause_button)
-		restart_button = Button.new()
-		restart_button.text = "RUN AGAIN"
-		restart_button.anchor_left = 0.5
-		restart_button.anchor_right = 0.5
-		restart_button.anchor_top = 0.5
-		restart_button.anchor_bottom = 0.5
-		restart_button.offset_left = -95.0
-		restart_button.offset_right = 95.0
-		restart_button.offset_top = 70.0
-		restart_button.offset_bottom = 126.0
-		restart_button.visible = false
-		restart_button.pressed.connect(_restart_run)
-		layer.add_child(restart_button)
 
 func _add_touch_button(layer: CanvasLayer, caption: String, x_offset: float, action: Callable) -> void:
 	var button := Button.new()
@@ -322,7 +338,7 @@ func _add_tapered_road(segment: Node3D, index: int) -> void:
 		segment.add_child(road_body)
 
 		for side in [-1.0, 1.0]:
-			var kerb_x := side * (section_width * 0.5)
+				var kerb_x: float = float(side) * (section_width * 0.5)
 			_add_box(segment, Vector3(0.18, 0.08, section_length), Vector3(kerb_x, 0.02, section_z), kerb_color, "KerbSection")
 
 func _lanes_for_segment(index: int) -> int:
@@ -590,43 +606,66 @@ func _unlock_achievement(achievement_id: String, display_text: String) -> void:
 
 func _load_progress() -> void:
 	var save_data := ConfigFile.new()
-	if save_data.load("user://mumbai_dash.cfg") == OK:
-		high_score = int(save_data.get_value("progress", "high_score", 0))
-		selected_runner = clampi(int(save_data.get_value("progress", "selected_runner", 0)), 0, 3)
-		settings_master_volume = clampf(float(save_data.get_value("settings", "master_volume", 0.8)), 0.0, 1.0)
-		settings_camera_fov = clampf(float(save_data.get_value("settings", "camera_fov", 60.0)), 50.0, 68.0)
-		lifetime_coins = int(save_data.get_value("progress", "lifetime_coins", 0))
-		var saved_achievements: Variant = save_data.get_value("progress", "achievements", [])
-		if saved_achievements is Array:
-			for achievement_id in saved_achievements:
-				unlocked_achievements.append(str(achievement_id))
-	else:
+	var load_error := save_data.load("user://mumbai_dash.cfg")
+	if load_error != OK:
 		settings_camera_fov = 60.0
+		return
+
+	high_score = maxi(0, int(save_data.get_value("progress", "high_score", 0)))
+	selected_runner = clampi(int(save_data.get_value("progress", "selected_runner", 0)), 0, 3)
+	settings_master_volume = clampf(float(save_data.get_value("settings", "master_volume", 0.8)), 0.0, 1.0)
+	settings_camera_fov = clampf(float(save_data.get_value("settings", "camera_fov", 60.0)), 50.0, 68.0)
+	lifetime_coins = maxi(0, int(save_data.get_value("progress", "lifetime_coins", 0)))
+	total_runs = maxi(0, int(save_data.get_value("stats", "total_runs", 0)))
+	total_distance_m = maxf(0.0, float(save_data.get_value("stats", "total_distance_m", 0.0)))
+	best_coin_run = maxi(0, int(save_data.get_value("stats", "best_coin_run", 0)))
+	var saved_achievements: Variant = save_data.get_value("progress", "achievements", [])
+	if saved_achievements is Array:
+		for achievement_id in saved_achievements:
+			var safe_id := str(achievement_id)
+			if not unlocked_achievements.has(safe_id):
+				unlocked_achievements.append(safe_id)
 
 func _save_progress() -> void:
 	var save_data := ConfigFile.new()
 	save_data.set_value("progress", "high_score", high_score)
 	save_data.set_value("progress", "selected_runner", selected_runner)
-	save_data.set_value("settings", "master_volume", settings_master_volume)
-	save_data.set_value("settings", "camera_fov", settings_camera_fov)
 	save_data.set_value("progress", "lifetime_coins", lifetime_coins)
 	save_data.set_value("progress", "achievements", unlocked_achievements)
-	save_data.save("user://mumbai_dash.cfg")
+	save_data.set_value("settings", "master_volume", settings_master_volume)
+	save_data.set_value("settings", "camera_fov", settings_camera_fov)
+	save_data.set_value("stats", "total_runs", total_runs)
+	save_data.set_value("stats", "total_distance_m", total_distance_m)
+	save_data.set_value("stats", "best_coin_run", best_coin_run)
+	var save_error := save_data.save("user://mumbai_dash.cfg")
+	if save_error != OK:
+		push_warning("Mumbai Dash could not save progress. Error: %s" % save_error)
 
 func _update_hud() -> void:
-	hud_label.text = "MUMBAI DASH   %s   Distance: %dm   Coins: %d   Score: %d   Best: %d" % [season_name, int(distance_m), coins, score, high_score]
+	if hud_label == null:
+		return
+	var current_speed := int(round(player.run_speed * (1.4 if player.speed_boost_timer > 0.0 else 1.0)))
+	hud_label.text = "MUMBAI DASH  •  %s\nDISTANCE %dm   COINS %d   SCORE %d   BEST %d   SPEED %d" % [season_name.to_upper(), int(distance_m), coins, score, high_score, current_speed]
 
 func _on_player_hit() -> void:
 	if game_over:
 		return
 	game_over = true
 	player.is_active = false
+	game_paused = false
+	total_runs += 1
+	total_distance_m += distance_m
+	best_coin_run = maxi(best_coin_run, coins)
 	high_score = maxi(high_score, score)
 	_save_progress()
 	message_label.visible = true
+	message_label.text = "RUN OVER\nDistance: %dm   Coins: %d   Score: %d\nPersonal best: %d" % [int(distance_m), coins, score, high_score]
+	if powerup_status_label != null:
+		powerup_status_label.visible = false
 	if restart_button != null:
 		restart_button.visible = true
-	message_label.text = "RUN OVER\nDistance: %dm   Coins: %d   Score: %d\nBest: %d   Press ENTER to run again" % [int(distance_m), coins, score, high_score]
+	if run_summary_label != null:
+		run_summary_label.text = "RUN SUMMARY\nDistance: %dm     Coins: %d\nScore: %d     Best: %d\nTotal runs: %d     Lifetime coins: %d" % [int(distance_m), coins, score, high_score, total_runs, lifetime_coins]
 
 func _setup_title_menu() -> void:
 	menu_layer = CanvasLayer.new()
@@ -714,12 +753,14 @@ func _start_run() -> void:
 		return
 	game_started = true
 	game_paused = false
+	game_over = false
 	player.is_active = true
 	title_shade.visible = false
 	title_center.visible = false
 	message_label.visible = true
 	message_label.text = "A / D: lanes    SPACE: jump    S: slide"
 	tutorial_time_left = 5.0
+	_update_hud()
 
 func _toggle_pause() -> void:
 	if not game_started or game_over:
@@ -852,11 +893,24 @@ func _update_challenges() -> void:
 		challenge_time_done = true
 		_show_challenge_complete("60 SECOND SURVIVAL")
 	if challenge_label != null:
-		challenge_label.text = "CHALLENGES  •  300m %s  •  15 coins %s  •  60s %s" % [
+		challenge_label.text = "RUN GOALS  •  300m %s  •  15 coins %s  •  60s %s" % [
 			"✓" if challenge_distance_done else "○",
 			"✓" if challenge_coin_done else "○",
 			"✓" if challenge_time_done else "○"
 		]
+
+func _update_powerup_status() -> void:
+	if powerup_status_label == null:
+		return
+	var statuses: Array[String] = []
+	if player.speed_boost_timer > 0.0:
+		statuses.append("SHOES %.1fs" % player.speed_boost_timer)
+	if player.helmet_charges > 0:
+		statuses.append("HELMET READY")
+	if player.rain_gear_timer > 0.0:
+		statuses.append("RAIN GEAR %.1fs" % player.rain_gear_timer)
+	powerup_status_label.visible = not statuses.is_empty()
+	powerup_status_label.text = "ACTIVE: " + "  •  ".join(statuses)
 
 func _show_challenge_complete(challenge_name: String) -> void:
 	if achievement_label != null:
