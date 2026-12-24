@@ -811,7 +811,7 @@ func _setup_title_menu() -> void:
 	menu_layer.add_child(title_center)
 
 	var panel := PanelContainer.new()
-	var viewport_size := get_viewport_rect().size
+	var viewport_size := get_viewport().get_visible_rect().size
 	panel.custom_minimum_size = Vector2(minf(420.0, maxf(280.0, viewport_size.x - 32.0)), 0.0)
 	title_center.add_child(panel)
 
@@ -923,7 +923,7 @@ func _show_pause_panel() -> void:
 	if pause_panel == null:
 		pause_panel = PanelContainer.new()
 		pause_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-		var pause_size := Vector2(minf(380.0, maxf(280.0, get_viewport_rect().size.x - 32.0)), minf(300.0, maxf(240.0, get_viewport_rect().size.y - 32.0)))
+		var pause_size := Vector2(minf(380.0, maxf(280.0, get_viewport().get_visible_rect().size.x - 32.0)), minf(300.0, maxf(240.0, get_viewport().get_visible_rect().size.y - 32.0)))
 		pause_panel.custom_minimum_size = pause_size
 		pause_panel.position = -pause_size * 0.5
 		menu_layer.add_child(pause_panel)
@@ -973,7 +973,7 @@ func _show_achievements() -> void:
 	if achievements_panel == null:
 		achievements_panel = PanelContainer.new()
 		achievements_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-		var achievement_size := Vector2(minf(500.0, maxf(280.0, get_viewport_rect().size.x - 32.0)), minf(570.0, maxf(360.0, get_viewport_rect().size.y - 32.0)))
+		var achievement_size := Vector2(minf(500.0, maxf(280.0, get_viewport().get_visible_rect().size.x - 32.0)), minf(570.0, maxf(360.0, get_viewport().get_visible_rect().size.y - 32.0)))
 		achievements_panel.custom_minimum_size = achievement_size
 		achievements_panel.position = -achievement_size * 0.5
 		menu_layer.add_child(achievements_panel)
@@ -1038,7 +1038,7 @@ func _show_settings() -> void:
 	if settings_panel == null:
 		settings_panel = PanelContainer.new()
 		settings_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-		var settings_size := Vector2(minf(420.0, maxf(280.0, get_viewport_rect().size.x - 32.0)), minf(330.0, maxf(260.0, get_viewport_rect().size.y - 32.0)))
+		var settings_size := Vector2(minf(420.0, maxf(280.0, get_viewport().get_visible_rect().size.x - 32.0)), minf(330.0, maxf(260.0, get_viewport().get_visible_rect().size.y - 32.0)))
 		settings_panel.custom_minimum_size = settings_size
 		settings_panel.position = -settings_size * 0.5
 		menu_layer.add_child(settings_panel)
