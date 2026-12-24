@@ -28,6 +28,8 @@ var season_name: String = "Mumbai season"
 var game_started: bool = false
 var game_paused: bool = false
 var menu_layer: CanvasLayer
+var title_shade: ColorRect
+var title_center: CenterContainer
 var pause_panel: PanelContainer
 
 func _ready() -> void:
@@ -597,18 +599,18 @@ func _setup_title_menu() -> void:
 	menu_layer.layer = 10
 	add_child(menu_layer)
 
-	var shade := ColorRect.new()
-	shade.color = Color(0.035, 0.055, 0.075, 0.94)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	menu_layer.add_child(shade)
+	title_shade = ColorRect.new()
+	title_shade.color = Color(0.035, 0.055, 0.075, 0.94)
+	title_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_layer.add_child(title_shade)
 
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	menu_layer.add_child(center)
+	title_center = CenterContainer.new()
+	title_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_layer.add_child(title_center)
 
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(420, 0)
-	center.add_child(panel)
+	title_center.add_child(panel)
 
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation", 14)
@@ -657,7 +659,8 @@ func _start_run() -> void:
 	game_started = true
 	game_paused = false
 	player.is_active = true
-	menu_layer.visible = false
+	title_shade.visible = false
+	title_center.visible = false
 	message_label.visible = true
 	message_label.text = "A / D: lanes    SPACE: jump    S: slide"
 	tutorial_time_left = 5.0
