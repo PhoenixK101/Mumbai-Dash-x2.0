@@ -298,23 +298,24 @@ func _add_segment_items(segment: Node3D, lane_count: int, index: int) -> void:
 	var previous_hazard_lane := -1
 	for row in range(1, 4):
 		var local_z := -float(row) * 9.0
-		var safe_lane := rng.randi_range(0, lane_count - 1)
-		if lane_count > 1 and safe_lane == previous_hazard_lane:
-			safe_lane = (safe_lane + 1) % lane_count
-		previous_hazard_lane = safe_lane
+		var hazard_lane := -1
+		if lane_count > 1:
+			hazard_lane = rng.randi_range(0, lane_count - 1)
+			if hazard_lane == previous_hazard_lane:
+				hazard_lane = (hazard_lane + 1) % lane_count
+			previous_hazard_lane = hazard_lane
 		for lane in range(lane_count):
 			var x := (float(lane) - float(lane_count - 1) * 0.5) * 3.0
-			if lane == safe_lane:
-				if row == 2 and rng.randf() < 0.12:
-					_add_powerup(segment, Vector3(x, 1.25, local_z), rng.randi_range(0, 2))
-				elif rng.randf() < 0.72:
-					_add_coin(segment, Vector3(x, 1.15, local_z))
-				continue
-			if lane_count == 1 or rng.randf() < 0.42:
-				_add_coin(segment, Vector3(x, 1.15, local_z))
-			else:
+			if lane == hazard_lane:
 				var obstacle_kind := 3 if rng.randf() < 0.16 else rng.randi_range(0, 2)
 				_add_obstacle(segment, Vector3(x, 0.75, local_z), obstacle_kind)
+			elif lane_count > 1 and row == 2 and rng.randf() < 0.035:
+				_add_powerup(segment, Vector3(x, 1.25, local_z), rng.randi_range(0, 2))
+		elif lane_count == 1:
+			if rng.randf() < 0.75:
+				_add_coin(segment, Vector3(x, 1.15, local_z))
+			elif rng.randf() < 0.55:
+				_add_coin(segment, Vector3(x, 1.15, local_z))
 
 func _add_obstacle(parent: Node3D, at: Vector3, kind: int) -> void:
 	var obstacle := StaticBody3D.new()
@@ -530,7 +531,11 @@ func _check_achievements() -> void:
 	if season_name == "Monsoon" and distance_m >= 250.0:
 		_unlock_achievement("monsoon_runner", "Achievement unlocked: Monsoon Runner")
 	if season_name == "Winter" and distance_m >= 250.0:
-		_unlock_achievement("winter_runner", "Achievement unlocked: Winter Morning Runner")
+		_unlock_achievement("winter_runner", "Achievement unlocked: Winter Runner")
+	if season_name == "Summer" and distance_m >= 250.0:
+		_unlock_achievement("summer_runner", "Achievement unlocked: Summer Runner")
+	if season_name == "Post-monsoon" and distance_m >= 250.0:
+		_unlock_achievement("post_monsoon_runner", "Achievement unlocked: Post-monsoon Explorer")
 
 func _unlock_achievement(achievement_id: String, display_text: String) -> void:
 	if unlocked_achievements.has(achievement_id):
