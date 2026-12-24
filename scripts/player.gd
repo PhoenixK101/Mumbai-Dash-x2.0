@@ -34,6 +34,8 @@ var left_arm: Node3D
 var right_arm: Node3D
 var left_leg: Node3D
 var right_leg: Node3D
+var runner_backpack: MeshInstance3D
+var runner_cap: MeshInstance3D
 
 func _ready() -> void:
 	_setup_collision()
@@ -62,6 +64,25 @@ func _setup_character_visual() -> void:
 
 	torso = _make_part("Torso", Vector3(0.62, 0.78, 0.34), Vector3(0.0, 0.12, 0.0), outfit)
 	head = _make_part("Head", Vector3(0.38, 0.40, 0.38), Vector3(0.0, 0.72, 0.0), skin)
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.20
+	head_mesh.height = 0.40
+	head.mesh = head_mesh
+
+	# Small outfit details help distinguish the runners without changing gameplay.
+	var chest_mark := MeshInstance3D.new()
+	chest_mark.name = "ChestMark"
+	var chest_mark_mesh := BoxMesh.new()
+	chest_mark_mesh.size = Vector3(0.075, 0.48, 0.025)
+	chest_mark.mesh = chest_mark_mesh
+	chest_mark.position = Vector3(0.0, 0.10, -0.18)
+	chest_mark.material_override = _material(Color(0.91, 0.70, 0.31))
+	torso.add_child(chest_mark)
+
+	runner_backpack = _make_part("RunnerBackpack", Vector3(0.42, 0.48, 0.18), Vector3(0.0, 0.08, 0.24), _material(Color(0.10, 0.12, 0.14)))
+	runner_backpack.visible = false
+	runner_cap = _make_limb_part(head, "RunnerCap", Vector3(0.44, 0.12, 0.44), Vector3(0.0, 0.20, 0.0), _material(Color(0.12, 0.16, 0.20)))
+	runner_cap.visible = false
 
 	# Limb meshes are children of shoulder/hip pivots so they swing from joints,
 	# rather than rotating around the centre of each box.
@@ -286,13 +307,18 @@ func _lane_to_x(index: int) -> float:
 	return (float(index) - float(lane_count - 1) * 0.5) * lane_width
 
 func set_runner_style(style_index: int) -> void:
+	var safe_style := posmod(style_index, 4)
 	var outfit_colors := [
 		Color(0.12, 0.30, 0.43),
 		Color(0.24, 0.35, 0.27),
 		Color(0.58, 0.24, 0.12),
 		Color(0.22, 0.24, 0.29)
 	]
-	var chosen_color: Color = outfit_colors[posmod(style_index, outfit_colors.size())]
+	var chosen_color: Color = outfit_colors[safe_style]
 	var outfit_material := _material(chosen_color)
 	if torso != null:
 		torso.material_override = outfit_material
+	if runner_backpack != null:
+		runner_backpack.visible = safe_style == 3
+	if runner_cap != null:
+		runner_cap.visible = safe_style == 1 or safe_style == 2
