@@ -884,7 +884,7 @@ func _show_achievements() -> void:
 		for item in catalog:
 			var is_unlocked := unlocked_achievements.has(str(item["id"]))
 			var state_text := "UNLOCKED" if is_unlocked else "LOCKED"
-			details_text += "%s  %s\\n%s\\n\\n" % [state_text, str(item["name"]), str(item["detail"])]
+			details_text += "%s  %s\n%s\n\n" % [state_text, str(item["name"]), str(item["detail"])]
 		details.text = details_text
 		scroll.add_child(details)
 
