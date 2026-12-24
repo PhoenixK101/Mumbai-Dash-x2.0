@@ -26,7 +26,7 @@ Mumbai Dash is an offline-first endless runner built in Godot 4. It is set in a 
 - Run-end summary, restart button, pause/resume and keyboard restart.
 - Career statistics: total runs, total distance, lifetime coins and best coins in one run.
 - Persistent local progress using Godot ConfigFile: best score, runner selection, settings, lifetime coins, career statistics and achievements.
-- Distance, coin, exploration and seasonal achievements.
+- Eleven distance, coin, exploration, first-run and seasonal achievements, with an in-game achievement collection screen.
 - Per-run goals for distance, coins and survival time.
 - Keyboard controls and on-screen mobile buttons.
 
