@@ -46,8 +46,6 @@ var total_runs: int = 0
 var total_distance_m: float = 0.0
 var best_coin_run: int = 0
 var run_best_distance: float = 0.0
-var game_over_panel: PanelContainer
-var run_summary_label: Label
 var powerup_status_label: Label
 var career_label: Label
 
@@ -647,7 +645,7 @@ func _save_progress() -> void:
 		push_warning("Mumbai Dash could not save progress. Error: %s" % save_error)
 
 func _career_stats_text() -> String:
-	return "CAREER  •  RUNS %d  •  TOTAL DISTANCE %dm\nLIFETIME COINS %d  •  BEST COINS IN A RUN %d\nACHIEVEMENTS %d/9" % [total_runs, int(total_distance_m), lifetime_coins, best_coin_run, unlocked_achievements.size()]
+	return "CAREER  •  RUNS %d  •  TOTAL DISTANCE %dm\nLIFETIME COINS %d  •  BEST COINS IN A RUN %d\nACHIEVEMENTS %d/11" % [total_runs, int(total_distance_m), lifetime_coins, best_coin_run, unlocked_achievements.size()]
 
 func _update_hud() -> void:
 	if hud_label == null:
@@ -665,6 +663,7 @@ func _on_player_hit() -> void:
 	total_distance_m += distance_m
 	best_coin_run = maxi(best_coin_run, coins)
 	high_score = maxi(high_score, score)
+	_check_achievements()
 	_save_progress()
 	message_label.visible = true
 	message_label.text = "RUN OVER\nDistance: %dm   Coins: %d   Score: %d\nPersonal best: %d\nCareer: %d runs  •  %dm total  •  %d lifetime coins" % [int(distance_m), coins, score, high_score, total_runs, int(total_distance_m), lifetime_coins]
