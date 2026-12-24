@@ -190,6 +190,7 @@ func _setup_hud() -> void:
 	message_label.offset_right = 250
 	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	message_label.add_theme_font_size_override("font_size", 30)
 	message_label.text = "A / D or arrows: lanes    SPACE: jump    S: slide"
 	layer.add_child(message_label)
@@ -922,7 +923,12 @@ func _update_powerup_status() -> void:
 	if player.rain_gear_timer > 0.0:
 		statuses.append("RAIN GEAR %.1fs" % player.rain_gear_timer)
 	powerup_status_label.visible = not statuses.is_empty()
-	powerup_status_label.text = "ACTIVE: " + "  •  ".join(statuses)
+	var status_text := "ACTIVE: "
+	for index in range(statuses.size()):
+		if index > 0:
+			status_text += "  •  "
+		status_text += statuses[index]
+	powerup_status_label.text = status_text
 
 func _show_challenge_complete(challenge_name: String) -> void:
 	if achievement_label != null:
