@@ -20,6 +20,9 @@ var is_active: bool = true
 var standing_height: float = 1.7
 var sliding_height: float = 0.9
 var run_phase: float = 0.0
+var speed_boost_timer: float = 0.0
+var helmet_charges: int = 0
+var rain_gear_timer: float = 0.0
 var visual_root: Node3D
 var torso: MeshInstance3D
 var head: MeshInstance3D
@@ -88,7 +91,11 @@ func _physics_process(delta: float) -> void:
 	elif velocity.y < 0.0:
 		velocity.y = 0.0
 
-	velocity.z = -run_speed
+	if speed_boost_timer > 0.0:
+		speed_boost_timer = maxf(0.0, speed_boost_timer - delta)
+	if rain_gear_timer > 0.0:
+		rain_gear_timer = maxf(0.0, rain_gear_timer - delta)
+	velocity.z = -run_speed * (1.4 if speed_boost_timer > 0.0 else 1.0)
 	var target_x := _lane_to_x(lane_index)
 	var difference := target_x - position.x
 	var desired_lateral_speed := signf(difference) * minf(absf(difference) * 11.0, max_lane_speed)
@@ -109,6 +116,14 @@ func _physics_process(delta: float) -> void:
 		var collision := get_slide_collision(index)
 		var collider := collision.get_collider()
 		if collider != null and collider.is_in_group("hazards"):
+			if helmet_charges > 0:
+				helmet_charges -= 1
+				collider.queue_free()
+				continue
+			if rain_gear_timer > 0.0:
+				rain_gear_timer = 0.0
+				collider.queue_free()
+				continue
 			hit_obstacle.emit()
 			is_active = false
 			break
@@ -158,6 +173,15 @@ func move_left() -> void:
 func move_right() -> void:
 	if is_active:
 		lane_index = mini(lane_count - 1, lane_index + 1)
+
+func activate_shoes() -> void:
+	speed_boost_timer = 5.0
+
+func activate_helmet() -> void:
+	helmet_charges = 1
+
+func activate_rain_gear() -> void:
+	rain_gear_timer = 8.0
 
 func jump() -> void:
 	if is_active and is_on_floor() and not is_sliding:
