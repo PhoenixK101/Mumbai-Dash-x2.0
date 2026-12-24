@@ -84,7 +84,8 @@ func _setup_player() -> void:
 func _setup_camera() -> void:
 	camera = Camera3D.new()
 	camera.name = "FollowCamera"
-	camera.position = Vector3(0.0, 5.0, 9.5)
+	camera.position = Vector3(0.0, 4.2, 7.2)
+	camera.fov = 65.0
 	camera.rotation_degrees = Vector3(-17.0, 0.0, 0.0)
 	camera.current = true
 	add_child(camera)
@@ -279,16 +280,15 @@ func _add_box(parent: Node3D, size: Vector3, at: Vector3, color: Color, node_nam
 	parent.add_child(instance)
 
 func _update_camera(delta: float) -> void:
-	# Keep the camera centered on the road so lane changes do not rotate the view.
-	# Only follow the runner vertically and forward; smooth using frame-rate-independent damping.
-	var follow_weight := 1.0 - exp(-5.0 * delta)
+	# Closer, narrower follow camera, kept centered on the road to avoid sideways camera sway.
+	var follow_weight := 1.0 - exp(-5.5 * delta)
 	var target := Vector3(
 		0.0,
-		player.global_position.y + 5.0,
-		player.global_position.z + 9.5
+		player.global_position.y + 4.2,
+		player.global_position.z + 7.2
 	)
 	camera.global_position = camera.global_position.lerp(target, follow_weight)
-	camera.look_at(Vector3(0.0, player.global_position.y + 1.0, player.global_position.z - 7.0), Vector3.UP)
+	camera.look_at(Vector3(0.0, player.global_position.y + 0.9, player.global_position.z - 5.5), Vector3.UP)
 
 func _update_hud() -> void:
 	hud_label.text = "MUMBAI DASH     Distance: %dm     Coins: %d" % [int(distance_m), coins]
