@@ -10,6 +10,7 @@ var camera: Camera3D
 var world_root: Node3D
 var hud_label: Label
 var message_label: Label
+var restart_button: Button
 var segments: Dictionary = {}
 var next_segment_index: int = -2
 var distance_m: float = 0.0
@@ -140,6 +141,19 @@ func _setup_hud() -> void:
 		_add_touch_button(layer, "RIGHT", -280, player.move_right)
 		_add_touch_button(layer, "JUMP", -190, player.jump)
 		_add_touch_button(layer, "SLIDE", -100, player.slide)
+		restart_button = Button.new()
+		restart_button.text = "RUN AGAIN"
+		restart_button.anchor_left = 0.5
+		restart_button.anchor_right = 0.5
+		restart_button.anchor_top = 0.5
+		restart_button.anchor_bottom = 0.5
+		restart_button.offset_left = -95.0
+		restart_button.offset_right = 95.0
+		restart_button.offset_top = 70.0
+		restart_button.offset_bottom = 126.0
+		restart_button.visible = false
+		restart_button.pressed.connect(_restart_run)
+		layer.add_child(restart_button)
 
 func _add_touch_button(layer: CanvasLayer, caption: String, x_offset: float, action: Callable) -> void:
 	var button := Button.new()
@@ -340,55 +354,6 @@ func _add_underpass_visual(parent: Node3D, beam_size: Vector3) -> void:
 		support.material_override = support_material
 		parent.add_child(support)
 
-func _add_slide_barrier_visual(parent: Node3D, beam_size: Vector3) -> void:
-	# Yellow-and-black striped overhead road barrier, with two metal supports and feet.
-	var yellow := StandardMaterial3D.new()
-	yellow.albedo_color = Color(1.0, 0.66, 0.08)
-	yellow.roughness = 0.82
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.12, 0.09, 0.08)
-	dark.roughness = 0.88
-	var metal := StandardMaterial3D.new()
-	metal.albedo_color = Color(0.62, 0.65, 0.66)
-	metal.metallic = 0.45
-	metal.roughness = 0.55
-
-	var beam := MeshInstance3D.new()
-	beam.name = "StripedBarrierBeam"
-	var beam_mesh := BoxMesh.new()
-	beam_mesh.size = beam_size
-	beam.mesh = beam_mesh
-	beam.material_override = yellow
-	parent.add_child(beam)
-
-	# Slanted dark bands on the camera-facing side make the obstacle readable at a distance.
-	for stripe_index in range(6):
-		var stripe := MeshInstance3D.new()
-		var stripe_mesh := BoxMesh.new()
-		stripe_mesh.size = Vector3(0.22, 0.62, 0.035)
-		stripe.mesh = stripe_mesh
-		stripe.position = Vector3(-0.78 + float(stripe_index) * 0.31, 0.0, beam_size.z * 0.5 + 0.025)
-		stripe.rotation_degrees.z = 24.0
-		stripe.material_override = dark
-		parent.add_child(stripe)
-
-	for side in [-1.0, 1.0]:
-		var post := MeshInstance3D.new()
-		var post_mesh := BoxMesh.new()
-		post_mesh.size = Vector3(0.16, 1.15, 0.16)
-		post.mesh = post_mesh
-		post.position = Vector3(side * 0.84, -0.57, 0.0)
-		post.material_override = metal
-		parent.add_child(post)
-
-		var foot := MeshInstance3D.new()
-		var foot_mesh := BoxMesh.new()
-		foot_mesh.size = Vector3(0.28, 0.12, 1.05)
-		foot.mesh = foot_mesh
-		foot.position = Vector3(side * 0.84, -1.12, 0.0)
-		foot.material_override = dark
-		parent.add_child(foot)
-
 func _add_coin(parent: Node3D, at: Vector3) -> void:
 	var coin := Area3D.new()
 	coin.name = "Coin"
@@ -498,6 +463,9 @@ func _add_box(parent: Node3D, size: Vector3, at: Vector3, color: Color, node_nam
 	instance.material_override = material
 	parent.add_child(instance)
 
+func _restart_run() -> void:
+	get_tree().reload_current_scene()
+
 func _update_camera(delta: float) -> void:
 	# Closer, narrower follow camera, kept centered on the road to avoid sideways camera sway.
 	var follow_weight := 1.0 - exp(-5.5 * delta)
@@ -532,4 +500,6 @@ func _on_player_hit() -> void:
 	high_score = maxi(high_score, score)
 	_save_progress()
 	message_label.visible = true
+	if restart_button != null:
+		restart_button.visible = true
 	message_label.text = "RUN OVER\nDistance: %dm   Coins: %d   Score: %d\nBest: %d   Press ENTER to run again" % [int(distance_m), coins, score, high_score]
