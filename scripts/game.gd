@@ -84,8 +84,8 @@ func _setup_player() -> void:
 func _setup_camera() -> void:
 	camera = Camera3D.new()
 	camera.name = "FollowCamera"
-	camera.position = Vector3(0.0, 4.0, 6.2)
-	camera.fov = 65.0
+	camera.position = Vector3(0.0, 3.8, 5.5)
+	camera.fov = 60.0
 	camera.rotation_degrees = Vector3(-17.0, 0.0, 0.0)
 	camera.current = true
 	add_child(camera)
@@ -195,7 +195,7 @@ func _add_segment_items(segment: Node3D, lane_count: int, index: int) -> void:
 		var lane := rng.randi_range(0, lane_count - 1)
 		var x := (float(lane) - float(lane_count - 1) * 0.5) * 3.0
 		if rng.randf() < 0.62:
-			_add_obstacle(segment, Vector3(x, 0.75, local_z), rng.randi_range(0, 2))
+			_add_obstacle(segment, Vector3(x, 0.75, local_z), rng.randi_range(0, 3))
 		else:
 			_add_coin(segment, Vector3(x, 1.15, local_z))
 
@@ -212,6 +212,11 @@ func _add_obstacle(parent: Node3D, at: Vector3, kind: int) -> void:
 	elif kind == 2:
 		size = Vector3(1.0, 2.0, 0.8)
 		color = Color(0.28, 0.38, 0.43)
+	elif kind == 3:
+		# Low overhead barrier: the player must slide underneath it.
+		size = Vector3(1.9, 0.5, 0.9)
+		at.y = 1.45
+		color = Color(0.22, 0.30, 0.34)
 	var shape_node := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = size
@@ -284,11 +289,11 @@ func _update_camera(delta: float) -> void:
 	var follow_weight := 1.0 - exp(-5.5 * delta)
 	var target := Vector3(
 		0.0,
-		player.global_position.y + 4.0,
-		player.global_position.z + 6.2
+		player.global_position.y + 3.8,
+		player.global_position.z + 5.5
 	)
 	camera.global_position = camera.global_position.lerp(target, follow_weight)
-	camera.look_at(Vector3(0.0, player.global_position.y + 0.9, player.global_position.z - 4.8), Vector3.UP)
+	camera.look_at(Vector3(0.0, player.global_position.y + 0.9, player.global_position.z - 4.4), Vector3.UP)
 
 func _update_hud() -> void:
 	hud_label.text = "MUMBAI DASH     Distance: %dm     Coins: %d" % [int(distance_m), coins]
