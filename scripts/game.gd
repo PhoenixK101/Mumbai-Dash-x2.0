@@ -521,6 +521,12 @@ func _add_street_props(segment: Node3D, road_width: float, index: int) -> void:
 		var building_color: Color = palettes[district][side_index]
 		_add_box(segment, Vector3(3.4, building_height, SEGMENT_LENGTH), Vector3(side * side_x, building_height * 0.5 - 0.1, 0), building_color, "StreetBuilding")
 		_add_box(segment, Vector3(1.0, 1.1, 0.14), Vector3(side * side_x, 1.55, -8.0), Color(0.12, 0.28, 0.31), "ShopWindow")
+		_add_box(segment, Vector3(0.82, 0.92, 0.12), Vector3(side * side_x, 1.55, 3.0), Color(0.15, 0.30, 0.32), "ShopWindow")
+		_add_box(segment, Vector3(0.82, 0.92, 0.12), Vector3(side * side_x, 1.55, -16.0), Color(0.15, 0.30, 0.32), "ShopWindow")
+		var awning_color := Color(0.72, 0.28, 0.16) if posmod(index + side_index, 2) == 0 else Color(0.18, 0.42, 0.39)
+		_add_box(segment, Vector3(0.72, 0.14, 1.45), Vector3(side * (side_x - 1.72), 2.22, -8.0), awning_color, "ShopAwning")
+		if posmod(index, 3) == 0:
+			_add_box(segment, Vector3(0.85, 0.55, 0.85), Vector3(side * side_x, building_height + 0.22, 11.0), Color(0.42, 0.45, 0.43), "RooftopWaterTank")
 		if posmod(index + side_index, 2) == 0:
 			_add_box(segment, Vector3(1.7, 0.34, 0.18), Vector3(side * side_x, 2.55, -8.0), Color(0.82, 0.25, 0.12), "LocalShopSign")
 			_add_box(segment, Vector3(0.12, 2.4, 0.12), Vector3(side * (road_width * 0.5 + 0.75), 1.2, -15.0), Color(0.22, 0.23, 0.22), "StreetLightPole")
