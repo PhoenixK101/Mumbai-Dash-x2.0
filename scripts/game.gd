@@ -41,6 +41,7 @@ var challenge_distance_done: bool = false
 var challenge_coin_done: bool = false
 var challenge_time_done: bool = false
 var settings_master_volume: float = 0.8
+var settings_camera_fov: float = 60.0
 
 func _ready() -> void:
 	_load_progress()
@@ -146,7 +147,7 @@ func _setup_camera() -> void:
 	camera = Camera3D.new()
 	camera.name = "FollowCamera"
 	camera.position = Vector3(0.0, 3.5, 4.8)
-	camera.fov = 60.0
+	camera.fov = settings_camera_fov
 	camera.rotation_degrees = Vector3(-17.0, 0.0, 0.0)
 	camera.current = true
 	add_child(camera)
@@ -592,6 +593,7 @@ func _load_progress() -> void:
 		high_score = int(save_data.get_value("progress", "high_score", 0))
 		selected_runner = clampi(int(save_data.get_value("progress", "selected_runner", 0)), 0, 3)
 		settings_master_volume = clampf(float(save_data.get_value("settings", "master_volume", 0.8)), 0.0, 1.0)
+	settings_camera_fov = clampf(float(save_data.get_value("settings", "camera_fov", 60.0)), 50.0, 68.0)
 		lifetime_coins = int(save_data.get_value("progress", "lifetime_coins", 0))
 		var saved_achievements: Variant = save_data.get_value("progress", "achievements", [])
 		if saved_achievements is Array:
@@ -603,6 +605,7 @@ func _save_progress() -> void:
 	save_data.set_value("progress", "high_score", high_score)
 	save_data.set_value("progress", "selected_runner", selected_runner)
 	save_data.set_value("settings", "master_volume", settings_master_volume)
+	save_data.set_value("settings", "camera_fov", settings_camera_fov)
 	save_data.set_value("progress", "lifetime_coins", lifetime_coins)
 	save_data.set_value("progress", "achievements", unlocked_achievements)
 	save_data.save("user://mumbai_dash.cfg")
@@ -811,7 +814,7 @@ func _show_settings() -> void:
 		fov_slider.min_value = 50.0
 		fov_slider.max_value = 68.0
 		fov_slider.step = 1.0
-		fov_slider.value = camera.fov
+		fov_slider.value = settings_camera_fov
 		fov_slider.value_changed.connect(_set_camera_fov)
 		settings_stack.add_child(fov_slider)
 
@@ -831,7 +834,9 @@ func _set_master_volume(value: float) -> void:
 	_save_progress()
 
 func _set_camera_fov(value: float) -> void:
+	settings_camera_fov = value
 	camera.fov = value
+	_save_progress()
 
 func _update_challenges() -> void:
 	if not challenge_distance_done and distance_m >= 300.0:
