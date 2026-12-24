@@ -25,6 +25,10 @@ var game_over: bool = false
 var active_segment_index: int = -999
 var tutorial_time_left: float = 7.0
 var season_name: String = "Mumbai season"
+var game_started: bool = false
+var game_paused: bool = false
+var menu_layer: CanvasLayer
+var pause_panel: PanelContainer
 
 func _ready() -> void:
 	_load_progress()
@@ -33,12 +37,15 @@ func _ready() -> void:
 	_setup_camera()
 	_setup_hud()
 	_setup_input()
+	_setup_title_menu()
 	for index in range(-2, 5):
 		_create_segment(index)
 	next_segment_index = 5
 
 func _process(delta: float) -> void:
 	if player == null:
+		return
+	if not game_started or game_paused:
 		return
 	if not game_over:
 		distance_m = maxf(distance_m, -player.global_position.z)
@@ -60,6 +67,11 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	# Ignore operating-system key-repeat events; one press should cause one lane change.
 	if event is InputEventKey and event.echo:
+		return
+	if event.is_action_pressed("ui_cancel") and game_started and not game_over:
+		_toggle_pause()
+		return
+	if not game_started or game_paused:
 		return
 	if game_over:
 		if event.is_action_pressed("ui_accept"):
@@ -112,6 +124,7 @@ func _setup_player() -> void:
 	player.position = Vector3(0.0, 1.0, -3.0)
 	player.hit_obstacle.connect(_on_player_hit)
 	add_child(player)
+	player.is_active = false
 
 func _setup_camera() -> void:
 	camera = Camera3D.new()
@@ -578,3 +591,120 @@ func _on_player_hit() -> void:
 	if restart_button != null:
 		restart_button.visible = true
 	message_label.text = "RUN OVER\nDistance: %dm   Coins: %d   Score: %d\nBest: %d   Press ENTER to run again" % [int(distance_m), coins, score, high_score]
+
+func _setup_title_menu() -> void:
+	menu_layer = CanvasLayer.new()
+	menu_layer.layer = 10
+	add_child(menu_layer)
+
+	var shade := ColorRect.new()
+	shade.color = Color(0.035, 0.055, 0.075, 0.94)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_layer.add_child(shade)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_layer.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(420, 0)
+	center.add_child(panel)
+
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 14)
+	panel.add_child(stack)
+
+	var title := Label.new()
+	title.text = "MUMBAI DASH"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 42)
+	stack.add_child(title)
+
+	var subtitle := Label.new()
+	subtitle.text = "THE CITY IS YOUR RUNWAY"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 15)
+	stack.add_child(subtitle)
+
+	var details := Label.new()
+	details.text = "Run through changing Mumbai streets.\nDodge, jump, slide and collect coins."
+	details.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	details.add_theme_font_size_override("font_size", 17)
+	stack.add_child(details)
+
+	var start_button := Button.new()
+	start_button.text = "START RUN"
+	start_button.custom_minimum_size = Vector2(0, 54)
+	start_button.add_theme_font_size_override("font_size", 22)
+	start_button.pressed.connect(_start_run)
+	stack.add_child(start_button)
+
+	var controls := Label.new()
+	controls.text = "A / D or ← / →  Move     SPACE / ↑  Jump\nS / ↓  Slide     ESC  Pause"
+	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	controls.add_theme_font_size_override("font_size", 14)
+	stack.add_child(controls)
+
+	var record := Label.new()
+	record.text = "PERSONAL BEST  %d" % high_score
+	record.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	record.add_theme_font_size_override("font_size", 15)
+	stack.add_child(record)
+
+func _start_run() -> void:
+	if game_started:
+		return
+	game_started = true
+	game_paused = false
+	player.is_active = true
+	menu_layer.visible = false
+	message_label.visible = true
+	message_label.text = "A / D: lanes    SPACE: jump    S: slide"
+	tutorial_time_left = 5.0
+
+func _toggle_pause() -> void:
+	if not game_started or game_over:
+		return
+	game_paused = not game_paused
+	player.is_active = not game_paused
+	if game_paused:
+		_show_pause_panel()
+	elif pause_panel != null:
+		pause_panel.visible = false
+
+func _show_pause_panel() -> void:
+	if pause_panel == null:
+		pause_panel = PanelContainer.new()
+		pause_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		pause_panel.position = Vector2(-190, -150)
+		pause_panel.custom_minimum_size = Vector2(380, 300)
+		menu_layer.add_child(pause_panel)
+
+		var stack := VBoxContainer.new()
+		stack.add_theme_constant_override("separation", 12)
+		pause_panel.add_child(stack)
+
+		var title := Label.new()
+		title.text = "RUN PAUSED"
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.add_theme_font_size_override("font_size", 30)
+		stack.add_child(title)
+
+		var resume_button := Button.new()
+		resume_button.text = "RESUME"
+		resume_button.custom_minimum_size.y = 48
+		resume_button.pressed.connect(_toggle_pause)
+		stack.add_child(resume_button)
+
+		var restart := Button.new()
+		restart.text = "RESTART RUN"
+		restart.custom_minimum_size.y = 48
+		restart.pressed.connect(_restart_run)
+		stack.add_child(restart)
+
+		var main_menu := Button.new()
+		main_menu.text = "MAIN MENU"
+		main_menu.custom_minimum_size.y = 48
+		main_menu.pressed.connect(func(): get_tree().reload_current_scene())
+		stack.add_child(main_menu)
+	pause_panel.visible = true
