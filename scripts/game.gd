@@ -35,6 +35,7 @@ func _process(delta: float) -> void:
 		return
 	if not game_over:
 		distance_m = maxf(distance_m, -player.global_position.z)
+		player.run_speed = minf(12.0 + distance_m / 320.0, 18.0)
 		score = int(distance_m) + coins * 10
 		if tutorial_time_left > 0.0:
 			tutorial_time_left -= delta
@@ -271,7 +272,9 @@ func _add_segment_items(segment: Node3D, lane_count: int, index: int) -> void:
 		for lane in range(lane_count):
 			var x := (float(lane) - float(lane_count - 1) * 0.5) * 3.0
 			if lane == safe_lane:
-				if rng.randf() < 0.72:
+				if row == 2 and rng.randf() < 0.12:
+					_add_powerup(segment, Vector3(x, 1.25, local_z), rng.randi_range(0, 2))
+				elif rng.randf() < 0.72:
 					_add_coin(segment, Vector3(x, 1.15, local_z))
 				continue
 			if lane_count == 1 or rng.randf() < 0.42:
@@ -410,6 +413,48 @@ func _add_coin(parent: Node3D, at: Vector3) -> void:
 	visual.material_override = material
 	coin.add_child(visual)
 	parent.add_child(coin)
+
+func _add_powerup(parent: Node3D, at: Vector3, kind: int) -> void:
+	var pickup := Area3D.new()
+	pickup.name = "PowerUp"
+	pickup.position = at
+	pickup.body_entered.connect(_on_powerup_body_entered.bind(pickup, kind))
+	var shape_node := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 0.72
+	shape_node.shape = sphere
+	pickup.add_child(shape_node)
+	var visual := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.42
+	mesh.height = 0.84
+	visual.mesh = mesh
+	var material := StandardMaterial3D.new()
+	if kind == 0:
+		material.albedo_color = Color(0.22, 0.72, 0.88)
+		pickup.name = "RunningShoes"
+	elif kind == 1:
+		material.albedo_color = Color(0.95, 0.68, 0.16)
+		pickup.name = "SafetyHelmet"
+	else:
+		material.albedo_color = Color(0.25, 0.62, 0.42)
+		pickup.name = "MonsoonGear"
+	material.metallic = 0.18
+	visual.material_override = material
+	pickup.add_child(visual)
+	parent.add_child(pickup)
+
+func _on_powerup_body_entered(body: Node3D, pickup: Area3D, kind: int) -> void:
+	if body != player or not is_instance_valid(pickup):
+		return
+	match kind:
+		0:
+			player.activate_shoes()
+		1:
+			player.activate_helmet()
+		_:
+			player.activate_rain_gear()
+	pickup.queue_free()
 
 func _on_coin_body_entered(body: Node3D, coin: Area3D) -> void:
 	if body == player and is_instance_valid(coin):
