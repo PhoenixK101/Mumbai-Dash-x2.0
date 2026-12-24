@@ -15,12 +15,15 @@ var next_segment_index: int = -2
 var distance_m: float = 0.0
 var coins: int = 0
 var score: int = 0
+var high_score: int = 0
+var lifetime_coins: int = 0
 var game_over: bool = false
 var active_segment_index: int = -999
 var tutorial_time_left: float = 7.0
 var season_name: String = "Mumbai season"
 
 func _ready() -> void:
+	_load_progress()
 	_setup_world()
 	_setup_player()
 	_setup_camera()
@@ -52,9 +55,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if game_over:
 		if event.is_action_pressed("ui_accept"):
 			get_tree().reload_current_scene()
-		return
-	if event.is_action_pressed("pause"):
-		get_tree().paused = not get_tree().paused
 		return
 	if event.is_action_pressed("move_left"):
 		player.move_left()
@@ -166,7 +166,6 @@ func _setup_input() -> void:
 	_add_key_action("jump", KEY_UP)
 	_add_key_action("slide", KEY_S)
 	_add_key_action("slide", KEY_DOWN)
-	_add_key_action("pause", KEY_ESCAPE)
 
 func _add_key_action(action: String, key: Key) -> void:
 	if not InputMap.has_action(action):
@@ -459,6 +458,7 @@ func _on_powerup_body_entered(body: Node3D, pickup: Area3D, kind: int) -> void:
 func _on_coin_body_entered(body: Node3D, coin: Area3D) -> void:
 	if body == player and is_instance_valid(coin):
 		coins += 1
+		lifetime_coins += 1
 		coin.queue_free()
 		_update_hud()
 
@@ -509,13 +509,27 @@ func _update_camera(delta: float) -> void:
 	camera.global_position = camera.global_position.lerp(target, follow_weight)
 	camera.look_at(Vector3(0.0, player.global_position.y + 0.9, player.global_position.z - 4.0), Vector3.UP)
 
+func _load_progress() -> void:
+	var save_data := ConfigFile.new()
+	if save_data.load("user://mumbai_dash.cfg") == OK:
+		high_score = int(save_data.get_value("progress", "high_score", 0))
+		lifetime_coins = int(save_data.get_value("progress", "lifetime_coins", 0))
+
+func _save_progress() -> void:
+	var save_data := ConfigFile.new()
+	save_data.set_value("progress", "high_score", high_score)
+	save_data.set_value("progress", "lifetime_coins", lifetime_coins)
+	save_data.save("user://mumbai_dash.cfg")
+
 func _update_hud() -> void:
-	hud_label.text = "MUMBAI DASH   %s   Distance: %dm   Coins: %d   Score: %d" % [season_name, int(distance_m), coins, score]
+	hud_label.text = "MUMBAI DASH   %s   Distance: %dm   Coins: %d   Score: %d   Best: %d" % [season_name, int(distance_m), coins, score, high_score]
 
 func _on_player_hit() -> void:
 	if game_over:
 		return
 	game_over = true
 	player.is_active = false
+	high_score = maxi(high_score, score)
+	_save_progress()
 	message_label.visible = true
-	message_label.text = "RUN OVER\nDistance: %dm   Coins: %d   Score: %d\nPress ENTER to run again" % [int(distance_m), coins, score]
+	message_label.text = "RUN OVER\nDistance: %dm   Coins: %d   Score: %d\nBest: %d   Press ENTER to run again" % [int(distance_m), coins, score, high_score]
