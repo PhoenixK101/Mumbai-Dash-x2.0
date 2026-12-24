@@ -50,6 +50,7 @@ var best_coin_run: int = 0
 var run_best_distance: float = 0.0
 var powerup_status_label: Label
 var career_label: Label
+var touch_controls: Array[Control] = []
 
 func _ready() -> void:
 	_load_progress()
@@ -245,6 +246,8 @@ func _setup_hud() -> void:
 		pause_button.offset_top = 24.0
 		pause_button.offset_bottom = 68.0
 		pause_button.pressed.connect(_toggle_pause)
+		pause_button.visible = false
+		touch_controls.append(pause_button)
 		layer.add_child(pause_button)
 
 func _add_touch_button(layer: CanvasLayer, caption: String, x_offset: float, action: Callable) -> void:
@@ -260,7 +263,9 @@ func _add_touch_button(layer: CanvasLayer, caption: String, x_offset: float, act
 	button.offset_bottom = -28.0
 	button.add_theme_font_size_override("font_size", 16)
 	button.modulate = Color(1.0, 1.0, 1.0, 0.88)
+	button.visible = false
 	button.pressed.connect(action)
+	touch_controls.append(button)
 	layer.add_child(button)
 
 func _setup_input() -> void:
@@ -699,6 +704,8 @@ func _on_player_hit() -> void:
 		restart_button.visible = true
 	if main_menu_button != null:
 		main_menu_button.visible = true
+	for control in touch_controls:
+		control.visible = false
 
 
 func _setup_title_menu() -> void:
@@ -804,6 +811,8 @@ func _start_run() -> void:
 		restart_button.visible = false
 	if main_menu_button != null:
 		main_menu_button.visible = false
+	for control in touch_controls:
+		control.visible = true
 	title_shade.visible = false
 	title_center.visible = false
 	message_label.visible = true
