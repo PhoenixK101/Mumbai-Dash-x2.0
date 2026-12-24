@@ -1,30 +1,34 @@
 # Mumbai Dash
 
-Mumbai Dash is an offline-first endless runner set in a stylized interpretation of Mumbai. The project is being built in Godot 4 with Android as the primary target and Windows as a development/playtest target.
+Mumbai Dash is an offline-first endless runner built in Godot 4. It is set in a stylized interpretation of Mumbai and is designed for Windows development/playtesting with Android as the intended primary release platform.
 
-## Design direction
+## Game direction
 
-- Stylized 3D with grounded proportions: not overly cartoonish and not photorealistic.
-- Mumbai-inspired streetscapes, shopfronts, roadside details and changing neighbourhood palettes.
-- Variable road layouts from one to five lanes.
-- Smoothly tapered road widths between segment layouts.
-- Mumbai's climate pattern: winter, summer, monsoon and post-monsoon. No snow-winter or festival-themed environments.
-- Entirely free design: no ads, in-app purchases, loot boxes or pay-to-win systems.
+- Grounded, stylized 3D visuals: between cartoonish and photorealistic.
+- Mumbai-inspired streetscapes: market streets, railway-side stretches, flyovers and coastal roads.
+- Variable one-to-five-lane routes with gradual road-width transitions.
+- Seasonal atmosphere based on Mumbai's climate: winter, summer, monsoon and post-monsoon.
+- Original characters and game assets.
+- No ads, in-app purchases, loot boxes or pay-to-win systems.
+- Core gameplay is offline and does not require an account or network connection.
 
-## Current prototype features
+## Implemented gameplay systems
 
-- Endless forward running, eased lane switching, jumping and sliding.
-- A closer third-person follow camera.
-- Procedurally generated road segments with collision sections and gradual width transitions.
-- Safe-lane-aware obstacle rows, coins and slide-under low-clearance beams.
-- Temporary running-shoe speed boost, one-hit helmet protection and monsoon-gear protection.
-- Gradually increasing running speed as distance increases.
-- Stylized procedural runner model with a simple running animation.
-- Procedural building palettes, shop signs, streetlights and roadside planters.
-- Rotating Mumbai-inspired market, railway-side, flyover and coastal streetscape zones.
-- Current-season label and season-appropriate ambient lighting based on the device date.
-- Score, distance, coin count, locally saved best score, lifetime coin count and permanent offline achievements for distance, coins and seasonal/area exploration.
-- Keyboard controls on Windows and on-screen touch controls on Android/iOS.
+- Endless forward running with increasing speed.
+- Smooth lane changes, jumping and sliding.
+- Procedural road segments with collision surfaces and tapered width transitions.
+- Procedurally arranged hazards, coins and power-ups, with a safe lane kept open in generated obstacle rows.
+- Low overhead obstacles that require sliding beneath.
+- Running-shoe speed boost, one-hit helmet protection and temporary monsoon-gear protection.
+- Four selectable runner looks: commuter, street photographer, cricket fan and delivery rider.
+- Follow camera with adjustable field of view.
+- Score, distance, speed, coins and personal-best HUD.
+- Run-end summary, restart button, pause/resume and keyboard restart.
+- Career statistics: total runs, total distance, lifetime coins and best coins in one run.
+- Persistent local progress using Godot ConfigFile: best score, runner selection, settings, lifetime coins, career statistics and achievements.
+- Distance, coin, exploration and seasonal achievements.
+- Per-run goals for distance, coins and survival time.
+- Keyboard controls and on-screen mobile buttons.
 
 ## Controls
 
@@ -34,25 +38,36 @@ Mumbai Dash is an offline-first endless runner set in a stylized interpretation 
 | Move right | D / Right Arrow | RIGHT |
 | Jump | Space / Up Arrow | JUMP |
 | Slide | S / Down Arrow | SLIDE |
-| Pause / resume | Esc | PAUSE button |\n| Restart after a run | Enter | RUN AGAIN |
+| Pause / resume | Esc | PAUSE |
+| Restart after a run | Enter | RUN AGAIN |
 
-## Run the project
+## Run locally
 
-1. Install Godot 4.x.
-2. Clone or download this repository.
-3. Open the project folder in Godot Project Manager.
-4. Import the project and run the main scene at scenes/main.tscn.
+1. Install Godot 4.3 or a compatible Godot 4.x version.
+2. Clone this repository with GitHub Desktop or Git.
+3. Open the repository folder in Godot Project Manager.
+4. Import the project and run `scenes/main.tscn`.
 
-## Important development status
+When updates are pushed, use **Fetch origin → Pull origin** in GitHub Desktop. Keep the same local project folder; do not download a new ZIP for every update.
 
-This is an evolving prototype, not a finished commercial game. The procedural geometry and character are placeholders for gameplay development. The project still needs hands-on Godot validation, Android export/device testing, professional character/environment assets, authored sound effects/music, accessibility review, expanded challenge content and performance profiling.
+## Current development status
 
-No claim is made that the current code has been runtime-tested on every device. Test the project in Godot after pulling updates and report parser errors, visual issues or control problems before treating a milestone as complete.
+The project has a playable prototype foundation, but it is **not yet a release-ready finished game**. The current world and runner are procedural placeholder art. Before release, the project still needs:
+
+- Full playtesting and gameplay balancing on actual Windows and Android devices.
+- More detailed authored Mumbai environments, vehicles, trains, signage and background landmarks.
+- Higher-quality character models, animation polish and visual effects.
+- Original sound effects, music and audio mixing.
+- Expanded missions, unlock progression and a proper collection screen.
+- Android export configuration, performance profiling, device compatibility testing and store-ready assets.
+- Accessibility checks, save-data testing and bug fixing.
+
+The repository changes are not a substitute for running the project in Godot. No claim is made that the latest scripts have been runtime-tested on the user's machine or on Android hardware. Test each pulled update in Godot before treating it as a completed release milestone.
 
 ## Development principles
 
-- A normal run must work offline; network availability must never be required for core gameplay.
-- Keep the game responsive on a broad range of Android hardware through profiling and optimization.
-- Make hazards readable and keep a safe route through generated obstacle patterns.
-- Use original art, characters and branding.
-- Keep seasonal representation consistent with Mumbai's real climate.
+- Keep the game playable offline.
+- Preserve readable obstacle timing and a safe route through generated patterns.
+- Prefer performance-friendly procedural geometry until final art assets are added.
+- Keep the controls responsive and consistent across keyboard and touch.
+- Use original content and maintain the project's no-monetization direction.
