@@ -8,45 +8,76 @@ signal hit_obstacle
 @export var lane_width: float = 3.0
 @export var lane_count: int = 3
 @export var max_lane_speed: float = 10.0
-@export var lane_change_gain: float = 9.0
-@export var lateral_acceleration: float = 48.0
+@export var lateral_acceleration: float = 52.0
 @export var jump_velocity: float = 10.2
-@export var slide_duration: float = 0.65
+@export var slide_duration: float = 0.78
 
 var lane_index: int = 1
 var gravity: float = 24.0
 var is_sliding: bool = false
 var slide_timer: float = 0.0
 var is_active: bool = true
-
 var standing_height: float = 1.7
 var sliding_height: float = 0.9
+var run_phase: float = 0.0
+var visual_root: Node3D
+var torso: MeshInstance3D
+var head: MeshInstance3D
+var left_arm: MeshInstance3D
+var right_arm: MeshInstance3D
+var left_leg: MeshInstance3D
+var right_leg: MeshInstance3D
 
 func _ready() -> void:
-	_setup_visuals()
+	_setup_collision()
+	_setup_character_visual()
 	position.y = 1.0
 	_sync_lane_index()
 
-func _setup_visuals() -> void:
+func _setup_collision() -> void:
 	var collider := CollisionShape3D.new()
 	collider.name = "CollisionShape3D"
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.42
+	capsule.radius = 0.38
 	capsule.height = standing_height
 	collider.shape = capsule
 	add_child(collider)
 
-	var body_mesh := MeshInstance3D.new()
-	body_mesh.name = "RunnerVisual"
-	var capsule_mesh := CapsuleMesh.new()
-	capsule_mesh.radius = 0.42
-	capsule_mesh.height = standing_height
-	body_mesh.mesh = capsule_mesh
+func _setup_character_visual() -> void:
+	visual_root = Node3D.new()
+	visual_root.name = "RunnerVisual"
+	add_child(visual_root)
+
+	var outfit := _material(Color(0.12, 0.30, 0.43))
+	var trousers := _material(Color(0.12, 0.15, 0.18))
+	var skin := _material(Color(0.62, 0.39, 0.25))
+	var shoes := _material(Color(0.08, 0.09, 0.10))
+
+	torso = _make_part("Torso", Vector3(0.62, 0.78, 0.34), Vector3(0.0, 0.12, 0.0), outfit)
+	head = _make_part("Head", Vector3(0.38, 0.40, 0.38), Vector3(0.0, 0.72, 0.0), skin)
+	left_arm = _make_part("LeftArm", Vector3(0.19, 0.68, 0.22), Vector3(-0.43, 0.12, 0.0), skin)
+	right_arm = _make_part("RightArm", Vector3(0.19, 0.68, 0.22), Vector3(0.43, 0.12, 0.0), skin)
+	left_leg = _make_part("LeftLeg", Vector3(0.24, 0.68, 0.27), Vector3(-0.17, -0.58, 0.0), trousers)
+	right_leg = _make_part("RightLeg", Vector3(0.24, 0.68, 0.27), Vector3(0.17, -0.58, 0.0), trousers)
+	_make_part("LeftShoe", Vector3(0.27, 0.14, 0.42), Vector3(-0.17, -0.91, -0.07), shoes)
+	_make_part("RightShoe", Vector3(0.27, 0.14, 0.42), Vector3(0.17, -0.91, -0.07), shoes)
+
+func _make_part(part_name: String, size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.name = part_name
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	part.mesh = mesh
+	part.position = at
+	part.material_override = material
+	visual_root.add_child(part)
+	return part
+
+func _material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.16, 0.35, 0.55)
-	material.roughness = 0.85
-	body_mesh.material_override = material
-	add_child(body_mesh)
+	material.albedo_color = color
+	material.roughness = 0.82
+	return material
 
 func _physics_process(delta: float) -> void:
 	if not is_active:
@@ -60,10 +91,9 @@ func _physics_process(delta: float) -> void:
 	velocity.z = -run_speed
 	var target_x := _lane_to_x(lane_index)
 	var difference := target_x - position.x
-	var desired_lateral_speed := signf(difference) * minf(absf(difference) * lane_change_gain, max_lane_speed)
+	var desired_lateral_speed := signf(difference) * minf(absf(difference) * 11.0, max_lane_speed)
 	velocity.x = move_toward(velocity.x, desired_lateral_speed, lateral_acceleration * delta)
-
-	if absf(difference) < 0.025 and absf(velocity.x) < 0.12:
+	if absf(difference) < 0.02 and absf(velocity.x) < 0.10:
 		position.x = target_x
 		velocity.x = 0.0
 
@@ -73,23 +103,53 @@ func _physics_process(delta: float) -> void:
 			_end_slide()
 
 	move_and_slide()
+	_update_run_animation(delta)
 
 	for index in get_slide_collision_count():
 		var collision := get_slide_collision(index)
-		if collision.get_collider().is_in_group("hazards"):
+		var collider := collision.get_collider()
+		if collider != null and collider.is_in_group("hazards"):
 			hit_obstacle.emit()
 			is_active = false
 			break
+
+func _update_run_animation(delta: float) -> void:
+	if visual_root == null:
+		return
+	if is_sliding:
+		visual_root.position.y = -0.38
+		visual_root.rotation.x = -0.30
+		return
+	visual_root.position.y = 0.0
+	visual_root.rotation.x = 0.0
+	if is_on_floor():
+		run_phase += delta * 11.0
+		var swing := sin(run_phase) * 0.48
+		left_arm.rotation.x = swing
+		right_arm.rotation.x = -swing
+		left_leg.rotation.x = -swing
+		right_leg.rotation.x = swing
+	else:
+		left_arm.rotation.x = -0.55
+		right_arm.rotation.x = -0.55
+		left_leg.rotation.x = 0.25
+		right_leg.rotation.x = -0.25
 
 func set_lane_count(value: int) -> void:
 	var new_count := clampi(value, 1, 5)
 	if new_count == lane_count:
 		return
-
-	# Keep the runner near their current world-space position when a road changes width.
+	# Choose the nearest lane in the new layout; movement remains eased by physics.
 	var current_x := position.x
 	lane_count = new_count
-	lane_index = clampi(roundi(current_x / lane_width + float(lane_count - 1) * 0.5), 0, lane_count - 1)
+	var best_lane := 0
+	var best_distance := INF
+	for candidate in range(lane_count):
+		var candidate_distance := absf(_lane_to_x(candidate) - current_x)
+		if candidate_distance < best_distance:
+			best_distance = candidate_distance
+			best_lane = candidate
+	lane_index = best_lane
 
 func move_left() -> void:
 	if is_active:
@@ -112,18 +172,16 @@ func slide() -> void:
 func _end_slide() -> void:
 	is_sliding = false
 	_set_capsule_height(standing_height)
+	if visual_root:
+		visual_root.position.y = 0.0
+		visual_root.rotation.x = 0.0
 
 func _set_capsule_height(value: float) -> void:
 	var collider := get_node_or_null("CollisionShape3D") as CollisionShape3D
-	var visual := get_node_or_null("RunnerVisual") as MeshInstance3D
 	if collider and collider.shape is CapsuleShape3D:
 		var shape := collider.shape as CapsuleShape3D
 		shape.height = value
 		collider.position.y = -(standing_height - value) * 0.5
-	if visual and visual.mesh is CapsuleMesh:
-		var mesh := visual.mesh as CapsuleMesh
-		mesh.height = value
-		visual.position.y = -(standing_height - value) * 0.5
 
 func _sync_lane_index() -> void:
 	lane_index = clampi(lane_index, 0, lane_count - 1)
