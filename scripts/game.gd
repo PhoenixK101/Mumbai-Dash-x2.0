@@ -27,16 +27,19 @@ func _ready() -> void:
 		_create_segment(index)
 	next_segment_index = 5
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if player == null:
 		return
 	if not game_over:
 		distance_m = maxf(distance_m, -player.global_position.z)
 		_update_hud()
 		_maintain_segments()
-		_update_camera()
+		_update_camera(delta)
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Ignore operating-system key-repeat events; one press should cause one lane change.
+	if event is InputEventKey and event.echo:
+		return
 	if game_over:
 		if event.is_action_pressed("ui_accept"):
 			get_tree().reload_current_scene()
@@ -177,9 +180,11 @@ func _create_segment(index: int) -> void:
 	_add_segment_items(segment, lane_count, index)
 
 func _lanes_for_segment(index: int) -> int:
-	# Vary the available road width to prototype narrow lanes and wider city roads.
-	var pattern := posmod(index, 5)
-	return [1, 2, 3, 4, 5][pattern]
+	# Keep lane counts stable for several segments, then change at a clear road transition.
+	# This avoids constant road-width changes and gives players time to read the route.
+	var route_pattern := [3, 3, 3, 2, 2, 3, 4, 4, 3, 5, 4, 3, 2, 1, 2]
+	var route_block := posmod(floori(float(index) / 3.0), route_pattern.size())
+	return route_pattern[route_block]
 
 func _add_segment_items(segment: Node3D, lane_count: int, index: int) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -273,9 +278,16 @@ func _add_box(parent: Node3D, size: Vector3, at: Vector3, color: Color, node_nam
 	instance.material_override = material
 	parent.add_child(instance)
 
-func _update_camera() -> void:
-	var target := player.global_position + Vector3(0.0, 5.0, 9.5)
-	camera.global_position = camera.global_position.lerp(target, 0.08)
+func _update_camera(delta: float) -> void:
+	# Follow most of the forward motion but only part of the runner's side-to-side movement.
+	# Exponential smoothing keeps camera response consistent at different frame rates.
+	var follow_weight := 1.0 - exp(-5.0 * delta)
+	var target := Vector3(
+		player.global_position.x * 0.45,
+		player.global_position.y + 5.0,
+		player.global_position.z + 9.5
+	)
+	camera.global_position = camera.global_position.lerp(target, follow_weight)
 	camera.look_at(player.global_position + Vector3(0.0, 1.0, -7.0), Vector3.UP)
 
 func _update_hud() -> void:
