@@ -69,8 +69,8 @@ func _setup_character_visual() -> void:
 	left_leg = _make_limb("LeftLeg", Vector3(-0.17, -0.25, 0.0), Vector3(0.24, 0.62, 0.27), trousers)
 	right_leg = _make_limb("RightLeg", Vector3(0.17, -0.25, 0.0), Vector3(0.24, 0.62, 0.27), trousers)
 
-	_make_limb_part(left_leg, "LeftShoe", Vector3(0.27, 0.14, 0.42), Vector3(0.0, -0.36, -0.08), shoes)
-	_make_limb_part(right_leg, "RightShoe", Vector3(0.27, 0.14, 0.42), Vector3(0.0, -0.36, -0.08), shoes)
+	_make_limb_part(left_leg, "LeftShoe", Vector3(0.27, 0.14, 0.42), Vector3(0.0, -0.68, -0.08), shoes)
+	_make_limb_part(right_leg, "RightShoe", Vector3(0.27, 0.14, 0.42), Vector3(0.0, -0.68, -0.08), shoes)
 
 func _make_part(part_name: String, size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
