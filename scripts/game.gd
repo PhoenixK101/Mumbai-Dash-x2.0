@@ -233,10 +233,10 @@ func _setup_hud() -> void:
 	layer.add_child(main_menu_button)
 
 	if OS.has_feature("android") or OS.has_feature("ios"):
-		_add_touch_button(layer, "LEFT", -370, player.move_left)
-		_add_touch_button(layer, "RIGHT", -280, player.move_right)
-		_add_touch_button(layer, "JUMP", -190, player.jump)
-		_add_touch_button(layer, "SLIDE", -100, player.slide)
+		_add_touch_button(layer, "LEFT", -296, player.move_left)
+		_add_touch_button(layer, "RIGHT", -220, player.move_right)
+		_add_touch_button(layer, "JUMP", -144, player.jump)
+		_add_touch_button(layer, "SLIDE", -68, player.slide)
 		var pause_button := Button.new()
 		pause_button.text = "PAUSE"
 		pause_button.anchor_left = 1.0
@@ -258,9 +258,9 @@ func _add_touch_button(layer: CanvasLayer, caption: String, x_offset: float, act
 	button.anchor_top = 1.0
 	button.anchor_bottom = 1.0
 	button.offset_left = x_offset
-	button.offset_right = x_offset + 78.0
-	button.offset_top = -104.0
-	button.offset_bottom = -28.0
+	button.offset_right = x_offset + 68.0
+	button.offset_top = -92.0
+	button.offset_bottom = -24.0
 	button.add_theme_font_size_override("font_size", 16)
 	button.modulate = Color(1.0, 1.0, 1.0, 0.88)
 	button.visible = false
@@ -723,7 +723,8 @@ func _setup_title_menu() -> void:
 	menu_layer.add_child(title_center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(420, 0)
+	var viewport_size := get_viewport_rect().size
+	panel.custom_minimum_size = Vector2(minf(420.0, maxf(280.0, viewport_size.x - 32.0)), 0.0)
 	title_center.add_child(panel)
 
 	menu_stack = VBoxContainer.new()
@@ -834,8 +835,9 @@ func _show_pause_panel() -> void:
 	if pause_panel == null:
 		pause_panel = PanelContainer.new()
 		pause_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-		pause_panel.position = Vector2(-190, -150)
-		pause_panel.custom_minimum_size = Vector2(380, 300)
+		var pause_size := Vector2(minf(380.0, maxf(280.0, get_viewport_rect().size.x - 32.0)), minf(300.0, maxf(240.0, get_viewport_rect().size.y - 32.0)))
+		pause_panel.custom_minimum_size = pause_size
+		pause_panel.position = -pause_size * 0.5
 		menu_layer.add_child(pause_panel)
 
 		var stack := VBoxContainer.new()
@@ -883,8 +885,9 @@ func _show_achievements() -> void:
 	if achievements_panel == null:
 		achievements_panel = PanelContainer.new()
 		achievements_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-		achievements_panel.position = Vector2(-250, -285)
-		achievements_panel.custom_minimum_size = Vector2(500, 570)
+		var achievement_size := Vector2(minf(500.0, maxf(280.0, get_viewport_rect().size.x - 32.0)), minf(570.0, maxf(360.0, get_viewport_rect().size.y - 32.0)))
+		achievements_panel.custom_minimum_size = achievement_size
+		achievements_panel.position = -achievement_size * 0.5
 		menu_layer.add_child(achievements_panel)
 
 		var stack := VBoxContainer.new()
@@ -898,7 +901,7 @@ func _show_achievements() -> void:
 		stack.add_child(heading)
 
 		var scroll := ScrollContainer.new()
-		scroll.custom_minimum_size = Vector2(460, 450)
+		scroll.custom_minimum_size = Vector2(achievement_size.x - 40.0, achievement_size.y - 120.0)
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		stack.add_child(scroll)
 
@@ -947,8 +950,9 @@ func _show_settings() -> void:
 	if settings_panel == null:
 		settings_panel = PanelContainer.new()
 		settings_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-		settings_panel.position = Vector2(-210, -165)
-		settings_panel.custom_minimum_size = Vector2(420, 330)
+		var settings_size := Vector2(minf(420.0, maxf(280.0, get_viewport_rect().size.x - 32.0)), minf(330.0, maxf(260.0, get_viewport_rect().size.y - 32.0)))
+		settings_panel.custom_minimum_size = settings_size
+		settings_panel.position = -settings_size * 0.5
 		menu_layer.add_child(settings_panel)
 		var settings_stack := VBoxContainer.new()
 		settings_stack.add_theme_constant_override("separation", 14)
