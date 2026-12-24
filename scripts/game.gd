@@ -160,6 +160,10 @@ func _create_segment(index: int) -> void:
 	var lane_count := _lanes_for_segment(index)
 	var road_width := _road_width_for_segment(index)
 	_add_tapered_road(segment, index)
+	if lane_count > 1:
+		for lane in range(1, lane_count):
+			var x := (float(lane) - float(lane_count) * 0.5) * 3.0
+			_add_box(segment, Vector3(0.045, 0.025, SEGMENT_LENGTH - 1.0), Vector3(x, 0.0, 0), Color(0.82, 0.72, 0.57), "LaneMark")
 	_add_street_props(segment, road_width, index)
 	_add_segment_items(segment, lane_count, index)
 
@@ -170,7 +174,7 @@ func _road_width_for_segment(index: int) -> float:
 	return _road_width_for_lane_count(_lanes_for_segment(index))
 
 func _add_tapered_road(segment: Node3D, index: int) -> void:
-	# Match the width at shared segment edges, then interpolate through each segment.
+	# Adjacent segments share the same edge width, creating a continuous taper.
 	var center_width := _road_width_for_segment(index)
 	var rear_width := lerpf(_road_width_for_segment(index - 1), center_width, 0.5)
 	var forward_width := lerpf(center_width, _road_width_for_segment(index + 1), 0.5)
@@ -186,6 +190,7 @@ func _add_tapered_road(segment: Node3D, index: int) -> void:
 		var section_z := SEGMENT_LENGTH * (0.5 - (float(section) + 0.5) / float(sections))
 		var section_length := SEGMENT_LENGTH / float(sections) + 0.04
 		_add_box(segment, Vector3(section_width, 0.35, section_length), Vector3(0, -0.2, section_z), road_color, "RoadSection")
+
 		var road_body := StaticBody3D.new()
 		road_body.name = "RoadCollisionSection"
 		var shape_node := CollisionShape3D.new()
@@ -196,18 +201,10 @@ func _add_tapered_road(segment: Node3D, index: int) -> void:
 		road_body.position = Vector3(0, 0, section_z)
 		road_body.add_child(shape_node)
 		segment.add_child(road_body)
+
 		for side in [-1.0, 1.0]:
-			var edge_width := width0 if side < 0.0 else width1
 			var kerb_x := side * (section_width * 0.5)
 			_add_box(segment, Vector3(0.18, 0.08, section_length), Vector3(kerb_x, 0.02, section_z), kerb_color, "KerbSection")
-
-	if lane_count > 1:
-		for lane in range(1, lane_count):
-			var x := (float(lane) - float(lane_count) * 0.5) * 3.0
-			_add_box(segment, Vector3(0.045, 0.025, SEGMENT_LENGTH - 1.0), Vector3(x, 0.0, 0), Color(0.82, 0.72, 0.57), "LaneMark")
-
-	_add_street_props(segment, road_width, index)
-	_add_segment_items(segment, lane_count, index)
 
 func _lanes_for_segment(index: int) -> int:
 	# Keep lane counts stable for several segments, then change at a clear road transition.
