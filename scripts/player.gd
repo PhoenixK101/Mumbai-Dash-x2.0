@@ -7,7 +7,9 @@ signal hit_obstacle
 @export var run_speed: float = 12.0
 @export var lane_width: float = 3.0
 @export var lane_count: int = 3
-@export var lane_change_speed: float = 13.0
+@export var max_lane_speed: float = 10.0
+@export var lane_change_gain: float = 9.0
+@export var lateral_acceleration: float = 48.0
 @export var jump_velocity: float = 9.0
 @export var slide_duration: float = 0.65
 
@@ -40,7 +42,6 @@ func _setup_visuals() -> void:
 	capsule_mesh.radius = 0.42
 	capsule_mesh.height = standing_height
 	body_mesh.mesh = capsule_mesh
-	body_mesh.position.y = 0.0
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.16, 0.35, 0.55)
 	material.roughness = 0.85
@@ -59,7 +60,12 @@ func _physics_process(delta: float) -> void:
 	velocity.z = -run_speed
 	var target_x := _lane_to_x(lane_index)
 	var difference := target_x - position.x
-	velocity.x = clampf(difference * lane_change_speed, -lane_change_speed, lane_change_speed)
+	var desired_lateral_speed := signf(difference) * minf(absf(difference) * lane_change_gain, max_lane_speed)
+	velocity.x = move_toward(velocity.x, desired_lateral_speed, lateral_acceleration * delta)
+
+	if absf(difference) < 0.025 and absf(velocity.x) < 0.12:
+		position.x = target_x
+		velocity.x = 0.0
 
 	if slide_timer > 0.0:
 		slide_timer -= delta
@@ -76,8 +82,14 @@ func _physics_process(delta: float) -> void:
 			break
 
 func set_lane_count(value: int) -> void:
-	lane_count = clampi(value, 1, 5)
-	lane_index = clampi(lane_index, 0, lane_count - 1)
+	var new_count := clampi(value, 1, 5)
+	if new_count == lane_count:
+		return
+
+	# Keep the runner near their current world-space position when a road changes width.
+	var current_x := position.x
+	lane_count = new_count
+	lane_index = clampi(roundi(current_x / lane_width + float(lane_count - 1) * 0.5), 0, lane_count - 1)
 
 func move_left() -> void:
 	if is_active:
