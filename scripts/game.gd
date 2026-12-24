@@ -11,6 +11,7 @@ var world_root: Node3D
 var hud_label: Label
 var message_label: Label
 var restart_button: Button
+var main_menu_button: Button
 var achievement_label: Label
 var achievement_timer: float = 0.0
 var unlocked_achievements: Array[String] = []
@@ -215,6 +216,20 @@ func _setup_hud() -> void:
 	restart_button.visible = false
 	restart_button.pressed.connect(_restart_run)
 	layer.add_child(restart_button)
+
+	main_menu_button = Button.new()
+	main_menu_button.text = "MAIN MENU"
+	main_menu_button.anchor_left = 0.5
+	main_menu_button.anchor_right = 0.5
+	main_menu_button.anchor_top = 0.5
+	main_menu_button.anchor_bottom = 0.5
+	main_menu_button.offset_left = -105.0
+	main_menu_button.offset_right = 105.0
+	main_menu_button.offset_top = 154.0
+	main_menu_button.offset_bottom = 206.0
+	main_menu_button.visible = false
+	main_menu_button.pressed.connect(_return_to_menu)
+	layer.add_child(main_menu_button)
 
 	if OS.has_feature("android") or OS.has_feature("ios"):
 		_add_touch_button(layer, "LEFT", -370, player.move_left)
@@ -570,6 +585,9 @@ func _add_box(parent: Node3D, size: Vector3, at: Vector3, color: Color, node_nam
 func _restart_run() -> void:
 	get_tree().reload_current_scene()
 
+func _return_to_menu() -> void:
+	get_tree().reload_current_scene()
+
 func _update_camera(delta: float) -> void:
 	# Closer, narrower follow camera, kept centered on the road to avoid sideways camera sway.
 	var follow_weight := 1.0 - exp(-5.5 * delta)
@@ -679,6 +697,8 @@ func _on_player_hit() -> void:
 		powerup_status_label.visible = false
 	if restart_button != null:
 		restart_button.visible = true
+	if main_menu_button != null:
+		main_menu_button.visible = true
 
 
 func _setup_title_menu() -> void:
@@ -780,6 +800,10 @@ func _start_run() -> void:
 	game_paused = false
 	game_over = false
 	player.is_active = true
+	if restart_button != null:
+		restart_button.visible = false
+	if main_menu_button != null:
+		main_menu_button.visible = false
 	title_shade.visible = false
 	title_center.visible = false
 	message_label.visible = true
