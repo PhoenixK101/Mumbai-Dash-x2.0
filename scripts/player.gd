@@ -284,3 +284,15 @@ func _sync_lane_index() -> void:
 
 func _lane_to_x(index: int) -> float:
 	return (float(index) - float(lane_count - 1) * 0.5) * lane_width
+
+func set_runner_style(style_index: int) -> void:
+	var outfit_colors := [
+		Color(0.12, 0.30, 0.43),
+		Color(0.24, 0.35, 0.27),
+		Color(0.58, 0.24, 0.12),
+		Color(0.22, 0.24, 0.29)
+	]
+	var chosen_color: Color = outfit_colors[posmod(style_index, outfit_colors.size())]
+	var outfit_material := _material(chosen_color)
+	if torso != null:
+		torso.material_override = outfit_material
