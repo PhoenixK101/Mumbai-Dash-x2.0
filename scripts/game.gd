@@ -35,6 +35,7 @@ var menu_stack: VBoxContainer
 var runner_name_label: Label
 var challenge_label: Label
 var settings_panel: PanelContainer
+var achievements_panel: PanelContainer
 var selected_runner: int = 0
 var run_time: float = 0.0
 var challenge_distance_done: bool = false
@@ -732,6 +733,11 @@ func _setup_title_menu() -> void:
 	start_button.pressed.connect(_start_run)
 	menu_stack.add_child(start_button)
 
+	var achievements_button := Button.new()
+	achievements_button.text = "ACHIEVEMENTS"
+	achievements_button.pressed.connect(_show_achievements)
+	menu_stack.add_child(achievements_button)
+
 	var settings_button := Button.new()
 	settings_button.text = "SETTINGS"
 	settings_button.pressed.connect(_show_settings)
@@ -833,6 +839,70 @@ func _update_runner_label() -> void:
 		return
 	var names := ["COMMUTER", "STREET PHOTOGRAPHER", "CRICKET FAN", "DELIVERY RIDER"]
 	runner_name_label.text = "RUNNER: " + names[selected_runner]
+
+func _show_achievements() -> void:
+	if achievements_panel == null:
+		achievements_panel = PanelContainer.new()
+		achievements_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		achievements_panel.position = Vector2(-250, -285)
+		achievements_panel.custom_minimum_size = Vector2(500, 570)
+		menu_layer.add_child(achievements_panel)
+
+		var stack := VBoxContainer.new()
+		stack.add_theme_constant_override("separation", 10)
+		achievements_panel.add_child(stack)
+
+		var heading := Label.new()
+		heading.text = "ACHIEVEMENTS"
+		heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		heading.add_theme_font_size_override("font_size", 28)
+		stack.add_child(heading)
+
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size = Vector2(460, 450)
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		stack.add_child(scroll)
+
+		var details := Label.new()
+		details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		details.add_theme_font_size_override("font_size", 16)
+		var catalog: Array[Dictionary] = [
+			{"id": "first_run", "name": "First Run", "detail": "Finish your first run."},
+			{"id": "first_100", "name": "First 100m", "detail": "Reach 100 metres in one run."},
+			{"id": "street_explorer", "name": "Street Explorer", "detail": "Reach 500 metres in one run."},
+			{"id": "distance_runner", "name": "Distance Runner", "detail": "Reach 1,000 metres in one run."},
+			{"id": "coin_collector", "name": "Coin Collector", "detail": "Collect 25 coins in one run."},
+			{"id": "century_coins", "name": "Century Coins", "detail": "Collect 100 coins across all runs."},
+			{"id": "railway_explorer", "name": "Railway Explorer", "detail": "Explore a railway-side stretch."},
+			{"id": "monsoon_runner", "name": "Monsoon Runner", "detail": "Run 250 metres during monsoon season."},
+			{"id": "winter_runner", "name": "Winter Runner", "detail": "Run 250 metres during winter."},
+			{"id": "summer_runner", "name": "Summer Runner", "detail": "Run 250 metres during summer."},
+			{"id": "post_monsoon_runner", "name": "Post-monsoon Explorer", "detail": "Run 250 metres after monsoon."}
+		]
+		var details_text := ""
+		for item in catalog:
+			var is_unlocked := unlocked_achievements.has(str(item["id"]))
+			var state_text := "UNLOCKED" if is_unlocked else "LOCKED"
+			details_text += "%s  %s\\n%s\\n\\n" % [state_text, str(item["name"]), str(item["detail"])]
+		details.text = details_text
+		scroll.add_child(details)
+
+		var back_button := Button.new()
+		back_button.text = "BACK"
+		back_button.custom_minimum_size.y = 44
+		back_button.pressed.connect(_close_achievements)
+		stack.add_child(back_button)
+
+	achievements_panel.visible = true
+	title_shade.visible = false
+	title_center.visible = false
+
+func _close_achievements() -> void:
+	if achievements_panel != null:
+		achievements_panel.visible = false
+	title_shade.visible = true
+	title_center.visible = true
 
 func _show_settings() -> void:
 	if settings_panel == null:
