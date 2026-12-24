@@ -23,13 +23,16 @@ var run_phase: float = 0.0
 var speed_boost_timer: float = 0.0
 var helmet_charges: int = 0
 var rain_gear_timer: float = 0.0
+var was_on_floor: bool = true
+var landing_bounce: float = 0.0
+
 var visual_root: Node3D
 var torso: MeshInstance3D
 var head: MeshInstance3D
-var left_arm: MeshInstance3D
-var right_arm: MeshInstance3D
-var left_leg: MeshInstance3D
-var right_leg: MeshInstance3D
+var left_arm: Node3D
+var right_arm: Node3D
+var left_leg: Node3D
+var right_leg: Node3D
 
 func _ready() -> void:
 	_setup_collision()
@@ -58,12 +61,16 @@ func _setup_character_visual() -> void:
 
 	torso = _make_part("Torso", Vector3(0.62, 0.78, 0.34), Vector3(0.0, 0.12, 0.0), outfit)
 	head = _make_part("Head", Vector3(0.38, 0.40, 0.38), Vector3(0.0, 0.72, 0.0), skin)
-	left_arm = _make_part("LeftArm", Vector3(0.19, 0.68, 0.22), Vector3(-0.43, 0.12, 0.0), skin)
-	right_arm = _make_part("RightArm", Vector3(0.19, 0.68, 0.22), Vector3(0.43, 0.12, 0.0), skin)
-	left_leg = _make_part("LeftLeg", Vector3(0.24, 0.68, 0.27), Vector3(-0.17, -0.58, 0.0), trousers)
-	right_leg = _make_part("RightLeg", Vector3(0.24, 0.68, 0.27), Vector3(0.17, -0.58, 0.0), trousers)
-	_make_part("LeftShoe", Vector3(0.27, 0.14, 0.42), Vector3(-0.17, -0.91, -0.07), shoes)
-	_make_part("RightShoe", Vector3(0.27, 0.14, 0.42), Vector3(0.17, -0.91, -0.07), shoes)
+
+	# Limb meshes are children of shoulder/hip pivots so they swing from joints,
+	# rather than rotating around the centre of each box.
+	left_arm = _make_limb("LeftArm", Vector3(-0.39, 0.43, 0.0), Vector3(0.19, 0.62, 0.22), skin)
+	right_arm = _make_limb("RightArm", Vector3(0.39, 0.43, 0.0), Vector3(0.19, 0.62, 0.22), skin)
+	left_leg = _make_limb("LeftLeg", Vector3(-0.17, -0.25, 0.0), Vector3(0.24, 0.62, 0.27), trousers)
+	right_leg = _make_limb("RightLeg", Vector3(0.17, -0.25, 0.0), Vector3(0.24, 0.62, 0.27), trousers)
+
+	_make_limb_part(left_leg, "LeftShoe", Vector3(0.27, 0.14, 0.42), Vector3(0.0, -0.36, -0.08), shoes)
+	_make_limb_part(right_leg, "RightShoe", Vector3(0.27, 0.14, 0.42), Vector3(0.0, -0.36, -0.08), shoes)
 
 func _make_part(part_name: String, size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
@@ -74,6 +81,25 @@ func _make_part(part_name: String, size: Vector3, at: Vector3, material: Materia
 	part.position = at
 	part.material_override = material
 	visual_root.add_child(part)
+	return part
+
+func _make_limb(part_name: String, pivot_at: Vector3, size: Vector3, material: Material) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.name = part_name + "Pivot"
+	pivot.position = pivot_at
+	visual_root.add_child(pivot)
+	_make_limb_part(pivot, part_name, size, Vector3(0.0, -size.y * 0.5, 0.0), material)
+	return pivot
+
+func _make_limb_part(parent: Node3D, part_name: String, size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.name = part_name
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	part.mesh = mesh
+	part.position = at
+	part.material_override = material
+	parent.add_child(part)
 	return part
 
 func _material(color: Color) -> StandardMaterial3D:
@@ -95,6 +121,7 @@ func _physics_process(delta: float) -> void:
 		speed_boost_timer = maxf(0.0, speed_boost_timer - delta)
 	if rain_gear_timer > 0.0:
 		rain_gear_timer = maxf(0.0, rain_gear_timer - delta)
+
 	velocity.z = -run_speed * (1.4 if speed_boost_timer > 0.0 else 1.0)
 	var target_x := _lane_to_x(lane_index)
 	var difference := target_x - position.x
@@ -110,6 +137,10 @@ func _physics_process(delta: float) -> void:
 			_end_slide()
 
 	move_and_slide()
+
+	if not was_on_floor and is_on_floor():
+		landing_bounce = 1.0
+	was_on_floor = is_on_floor()
 	_update_run_animation(delta)
 
 	for index in get_slide_collision_count():
@@ -131,30 +162,51 @@ func _physics_process(delta: float) -> void:
 func _update_run_animation(delta: float) -> void:
 	if visual_root == null:
 		return
+
+	landing_bounce = move_toward(landing_bounce, 0.0, delta * 5.5)
+
 	if is_sliding:
-		visual_root.position.y = -0.38
-		visual_root.rotation.x = -0.30
+		visual_root.position.y = -0.34
+		visual_root.rotation.x = -0.28
+		visual_root.rotation.z = move_toward(visual_root.rotation.z, 0.0, delta * 7.0)
+		left_arm.rotation.x = -1.05
+		right_arm.rotation.x = -1.05
+		left_leg.rotation.x = 0.15
+		right_leg.rotation.x = -0.15
 		return
-	visual_root.position.y = 0.0
-	visual_root.rotation.x = 0.0
+
+	var lane_lean := clampf(-velocity.x / max_lane_speed, -1.0, 1.0) * 0.10
+	visual_root.rotation.z = lerpf(visual_root.rotation.z, lane_lean, 1.0 - exp(-10.0 * delta))
+
 	if is_on_floor():
-		run_phase += delta * 11.0
-		var swing := sin(run_phase) * 0.48
-		left_arm.rotation.x = swing
-		right_arm.rotation.x = -swing
-		left_leg.rotation.x = -swing
-		right_leg.rotation.x = swing
+		run_phase += delta * 10.5
+		var stride := sin(run_phase)
+		var opposite_stride := sin(run_phase + PI)
+		left_leg.rotation.x = stride * 0.62
+		right_leg.rotation.x = opposite_stride * 0.62
+		left_arm.rotation.x = opposite_stride * 0.48
+		right_arm.rotation.x = stride * 0.48
+		var bounce := absf(sin(run_phase * 2.0)) * 0.045
+		visual_root.position.y = bounce - landing_bounce * 0.07
+		visual_root.rotation.x = landing_bounce * 0.045
+		torso.rotation.x = -0.035
+		head.rotation.x = 0.025
 	else:
-		left_arm.rotation.x = -0.55
-		right_arm.rotation.x = -0.55
-		left_leg.rotation.x = 0.25
-		right_leg.rotation.x = -0.25
+		# A compact airborne pose with arms balancing and knees slightly tucked.
+		var jump_amount := clampf(velocity.y / jump_velocity, -1.0, 1.0)
+		left_arm.rotation.x = lerpf(-0.85, -0.35, maxf(jump_amount, 0.0))
+		right_arm.rotation.x = left_arm.rotation.x
+		left_leg.rotation.x = -0.38
+		right_leg.rotation.x = -0.18
+		visual_root.position.y = 0.015
+		visual_root.rotation.x = -0.08
+		torso.rotation.x = -0.06
+		head.rotation.x = 0.02
 
 func set_lane_count(value: int) -> void:
 	var new_count := clampi(value, 1, 5)
 	if new_count == lane_count:
 		return
-	# Choose the nearest lane in the new layout; movement remains eased by physics.
 	var current_x := position.x
 	lane_count = new_count
 	var best_lane := 0
