@@ -45,7 +45,7 @@ Mumbai Dash is an offline-first endless runner set in a stylized interpretation 
 
 ## Important development status
 
-This is an evolving prototype, not a finished commercial game. The procedural geometry and character are placeholders for gameplay development. The project still needs hands-on Godot validation, Android export/device testing, visual polish, richer and more recognizable location-specific art, final character art/animation, audio, accessibility settings, a full character/outfit selection system and expanded progression.
+This is an evolving prototype, not a finished commercial game. The procedural geometry and character are placeholders for gameplay development. The project still needs hands-on Godot validation, Android export/device testing, professional character/environment assets, authored sound effects/music, accessibility review, expanded challenge content and performance profiling.
 
 No claim is made that the current code has been runtime-tested on every device. Test the project in Godot after pulling updates and report parser errors, visual issues or control problems before treating a milestone as complete.
 
