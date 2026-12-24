@@ -18,17 +18,18 @@ Mumbai Dash is an offline-first endless runner built in Godot 4. It is set in a 
 - Smooth lane changes, jumping and sliding.
 - Procedural road segments with collision surfaces and tapered width transitions.
 - Procedurally arranged hazards, coins and power-ups, with a safe lane kept open in generated obstacle rows.
+- Layered shopfront windows, awnings and rooftop details across the repeating Mumbai-inspired streets.
 - Low overhead obstacles that require sliding beneath.
 - Running-shoe speed boost, one-hit helmet protection and temporary monsoon-gear protection.
-- Four selectable runner looks: commuter, street photographer, cricket fan and delivery rider.
+- Four selectable runner looks: commuter, street photographer, cricket fan and delivery rider, with simple outfit accessories.
 - Follow camera with adjustable field of view.
 - Score, distance, speed, coins and personal-best HUD.
-- Run-end summary, restart button, pause/resume and keyboard restart.
+- Run-end summary with Run Again and Main Menu options, pause/resume and keyboard restart.
 - Career statistics: total runs, total distance, lifetime coins and best coins in one run.
 - Persistent local progress using Godot ConfigFile: best score, runner selection, settings, lifetime coins, career statistics and achievements.
 - Eleven distance, coin, exploration, first-run and seasonal achievements, with an in-game achievement collection screen.
 - Per-run goals for distance, coins and survival time.
-- Keyboard controls and on-screen mobile buttons.
+- Keyboard controls and on-screen mobile buttons that appear only during an active run.
 
 ## Controls
 
