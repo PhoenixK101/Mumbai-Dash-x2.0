@@ -51,10 +51,13 @@ var run_best_distance: float = 0.0
 var powerup_status_label: Label
 var career_label: Label
 var touch_controls: Array[Control] = []
+var sfx_player: AudioStreamPlayer
+var sfx_streams: Dictionary = {}
 
 func _ready() -> void:
 	_load_progress()
 	_setup_world()
+	_setup_audio()
 	_setup_player()
 	_setup_camera()
 	_setup_hud()
@@ -145,6 +148,67 @@ func _season_for_month(month: int) -> String:
 	if month == 10:
 		return "Post-monsoon"
 	return "Winter"
+
+func _setup_audio() -> void:
+	sfx_player = AudioStreamPlayer.new()
+	sfx_player.name = "SoundEffects"
+	sfx_player.bus = "Master"
+	add_child(sfx_player)
+	sfx_streams["coin"] = _make_tone(980.0, 0.12, 0.24, 1480.0)
+	sfx_streams["powerup"] = _make_tone(460.0, 0.24, 0.26, 1120.0)
+	sfx_streams["achievement"] = _make_tone(660.0, 0.30, 0.22, 1320.0)
+	sfx_streams["crash"] = _make_noise_burst(0.28, 0.30)
+
+func _make_tone(start_frequency: float, duration: float, amplitude: float, end_frequency: float) -> AudioStreamWAV:
+	const SAMPLE_RATE := 22050
+	var sample_count := maxi(1, int(SAMPLE_RATE * duration))
+	var samples := PackedByteArray()
+	samples.resize(sample_count * 2)
+	var phase := 0.0
+	for index in range(sample_count):
+		var progress := float(index) / float(sample_count)
+		var frequency := lerpf(start_frequency, end_frequency, progress)
+		phase += TAU * frequency / float(SAMPLE_RATE)
+		var fade_in := minf(1.0, progress * 28.0)
+		var envelope := fade_in * pow(1.0 - progress, 1.8)
+		var sample_value := sin(phase) * amplitude * envelope
+		samples.encode_s16(index * 2, int(clampf(sample_value, -1.0, 1.0) * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = SAMPLE_RATE
+	stream.stereo = false
+	stream.data = samples
+	return stream
+
+func _make_noise_burst(duration: float, amplitude: float) -> AudioStreamWAV:
+	const SAMPLE_RATE := 22050
+	var sample_count := maxi(1, int(SAMPLE_RATE * duration))
+	var samples := PackedByteArray()
+	samples.resize(sample_count * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 82471
+	var phase := 0.0
+	for index in range(sample_count):
+		var progress := float(index) / float(sample_count)
+		var frequency := lerpf(170.0, 55.0, progress)
+		phase += TAU * frequency / float(SAMPLE_RATE)
+		var envelope := pow(1.0 - progress, 2.2)
+		var low_tone := sin(phase) * 0.65
+		var soft_noise := rng.randf_range(-1.0, 1.0) * 0.18
+		var sample_value := (low_tone + soft_noise) * amplitude * envelope
+		samples.encode_s16(index * 2, int(clampf(sample_value, -1.0, 1.0) * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = SAMPLE_RATE
+	stream.stereo = false
+	stream.data = samples
+	return stream
+
+func _play_sfx(effect_name: String) -> void:
+	if sfx_player == null or not sfx_streams.has(effect_name):
+		return
+	sfx_player.stream = sfx_streams[effect_name]
+	sfx_player.play()
 
 func _setup_player() -> void:
 	player = PLAYER_SCRIPT.new()
@@ -509,6 +573,7 @@ func _add_powerup(parent: Node3D, at: Vector3, kind: int) -> void:
 func _on_powerup_body_entered(body: Node3D, pickup: Area3D, kind: int) -> void:
 	if body != player or not is_instance_valid(pickup):
 		return
+	_play_sfx("powerup")
 	match kind:
 		0:
 			player.activate_shoes()
@@ -520,6 +585,7 @@ func _on_powerup_body_entered(body: Node3D, pickup: Area3D, kind: int) -> void:
 
 func _on_coin_body_entered(body: Node3D, coin: Area3D) -> void:
 	if body == player and is_instance_valid(coin):
+		_play_sfx("coin")
 		coins += 1
 		lifetime_coins += 1
 		coin.queue_free()
@@ -631,6 +697,7 @@ func _check_achievements() -> void:
 func _unlock_achievement(achievement_id: String, display_text: String) -> void:
 	if unlocked_achievements.has(achievement_id):
 		return
+	_play_sfx("achievement")
 	unlocked_achievements.append(achievement_id)
 	if achievement_label != null:
 		achievement_label.text = display_text
@@ -687,6 +754,7 @@ func _update_hud() -> void:
 func _on_player_hit() -> void:
 	if game_over:
 		return
+	_play_sfx("crash")
 	game_over = true
 	player.is_active = false
 	game_paused = false
