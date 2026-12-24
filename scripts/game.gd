@@ -222,16 +222,68 @@ func _add_obstacle(parent: Node3D, at: Vector3, kind: int) -> void:
 	shape.size = size
 	shape_node.shape = shape
 	obstacle.add_child(shape_node)
-	var mesh_instance := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	mesh_instance.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.9
-	mesh_instance.material_override = material
-	obstacle.add_child(mesh_instance)
+	if kind == 3:
+		_add_slide_barrier_visual(obstacle, size)
+	else:
+		var mesh_instance := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = size
+		mesh_instance.mesh = mesh
+		var material := StandardMaterial3D.new()
+		material.albedo_color = color
+		material.roughness = 0.9
+		mesh_instance.material_override = material
+		obstacle.add_child(mesh_instance)
 	parent.add_child(obstacle)
+
+func _add_slide_barrier_visual(parent: Node3D, beam_size: Vector3) -> void:
+	# Yellow-and-black striped overhead road barrier, with two metal supports and feet.
+	var yellow := StandardMaterial3D.new()
+	yellow.albedo_color = Color(1.0, 0.66, 0.08)
+	yellow.roughness = 0.82
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.12, 0.09, 0.08)
+	dark.roughness = 0.88
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.62, 0.65, 0.66)
+	metal.metallic = 0.45
+	metal.roughness = 0.55
+
+	var beam := MeshInstance3D.new()
+	beam.name = "StripedBarrierBeam"
+	var beam_mesh := BoxMesh.new()
+	beam_mesh.size = beam_size
+	beam.mesh = beam_mesh
+	beam.material_override = yellow
+	parent.add_child(beam)
+
+	# Slanted dark bands on the camera-facing side make the obstacle readable at a distance.
+	for stripe_index in range(6):
+		var stripe := MeshInstance3D.new()
+		var stripe_mesh := BoxMesh.new()
+		stripe_mesh.size = Vector3(0.22, 0.62, 0.035)
+		stripe.mesh = stripe_mesh
+		stripe.position = Vector3(-0.78 + float(stripe_index) * 0.31, 0.0, beam_size.z * 0.5 + 0.025)
+		stripe.rotation_degrees.z = 24.0
+		stripe.material_override = dark
+		parent.add_child(stripe)
+
+	for side in [-1.0, 1.0]:
+		var post := MeshInstance3D.new()
+		var post_mesh := BoxMesh.new()
+		post_mesh.size = Vector3(0.16, 1.15, 0.16)
+		post.mesh = post_mesh
+		post.position = Vector3(side * 0.84, -0.57, 0.0)
+		post.material_override = metal
+		parent.add_child(post)
+
+		var foot := MeshInstance3D.new()
+		var foot_mesh := BoxMesh.new()
+		foot_mesh.size = Vector3(0.28, 0.12, 1.05)
+		foot.mesh = foot_mesh
+		foot.position = Vector3(side * 0.84, -1.12, 0.0)
+		foot.material_override = dark
+		parent.add_child(foot)
 
 func _add_coin(parent: Node3D, at: Vector3) -> void:
 	var coin := Area3D.new()
