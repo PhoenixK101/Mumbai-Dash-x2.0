@@ -79,7 +79,7 @@ func _setup_character_visual() -> void:
 	chest_mark.material_override = _material(Color(0.91, 0.70, 0.31))
 	torso.add_child(chest_mark)
 
-	runner_backpack = _make_part("RunnerBackpack", Vector3(0.42, 0.48, 0.18), Vector3(0.0, 0.08, 0.24), _material(Color(0.10, 0.12, 0.14)))
+	runner_backpack = _make_limb_part(torso, "RunnerBackpack", Vector3(0.42, 0.48, 0.18), Vector3(0.0, 0.08, 0.24), _material(Color(0.10, 0.12, 0.14)))
 	runner_backpack.visible = false
 	runner_cap = _make_limb_part(head, "RunnerCap", Vector3(0.44, 0.12, 0.44), Vector3(0.0, 0.20, 0.0), _material(Color(0.12, 0.16, 0.20)))
 	runner_cap.visible = false
