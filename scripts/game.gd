@@ -134,6 +134,28 @@ func _setup_hud() -> void:
 	message_label.text = "A / D or arrows: lanes    SPACE: jump    S: slide"
 	layer.add_child(message_label)
 
+	if OS.has_feature("android") or OS.has_feature("ios"):
+		_add_touch_button(layer, "LEFT", -370, player.move_left)
+		_add_touch_button(layer, "RIGHT", -280, player.move_right)
+		_add_touch_button(layer, "JUMP", -190, player.jump)
+		_add_touch_button(layer, "SLIDE", -100, player.slide)
+
+func _add_touch_button(layer: CanvasLayer, caption: String, x_offset: float, action: Callable) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.anchor_left = 1.0
+	button.anchor_right = 1.0
+	button.anchor_top = 1.0
+	button.anchor_bottom = 1.0
+	button.offset_left = x_offset
+	button.offset_right = x_offset + 78.0
+	button.offset_top = -104.0
+	button.offset_bottom = -28.0
+	button.add_theme_font_size_override("font_size", 16)
+	button.modulate = Color(1.0, 1.0, 1.0, 0.88)
+	button.pressed.connect(action)
+	layer.add_child(button)
+
 func _setup_input() -> void:
 	_add_key_action("move_left", KEY_A)
 	_add_key_action("move_left", KEY_LEFT)
@@ -255,12 +277,12 @@ func _add_segment_items(segment: Node3D, lane_count: int, index: int) -> void:
 			if lane_count == 1 or rng.randf() < 0.42:
 				_add_coin(segment, Vector3(x, 1.15, local_z))
 			else:
-				_add_obstacle(segment, Vector3(x, 0.75, local_z), rng.randi_range(0, 2))
+				var obstacle_kind := 3 if rng.randf() < 0.16 else rng.randi_range(0, 2)
+				_add_obstacle(segment, Vector3(x, 0.75, local_z), obstacle_kind)
 
 func _add_obstacle(parent: Node3D, at: Vector3, kind: int) -> void:
 	var obstacle := StaticBody3D.new()
 	obstacle.name = "StreetObstacle"
-	obstacle.position = at
 	obstacle.add_to_group("hazards")
 	var size := Vector3(1.25, 1.5, 0.9)
 	var color := Color(0.75, 0.32, 0.12)
@@ -271,17 +293,18 @@ func _add_obstacle(parent: Node3D, at: Vector3, kind: int) -> void:
 		size = Vector3(1.0, 2.0, 0.8)
 		color = Color(0.28, 0.38, 0.43)
 	elif kind == 3:
-		# Low overhead barrier: the player must slide underneath it.
-		size = Vector3(1.9, 0.5, 0.9)
-		at.y = 1.45
-		color = Color(0.22, 0.30, 0.34)
+		# A simple low-clearance underpass beam: slide beneath it.
+		size = Vector3(2.75, 0.42, 0.65)
+		at.y = 1.48
+		color = Color(0.82, 0.57, 0.18)
+	obstacle.position = at
 	var shape_node := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = size
 	shape_node.shape = shape
 	obstacle.add_child(shape_node)
 	if kind == 3:
-		_add_slide_barrier_visual(obstacle, size)
+		_add_underpass_visual(obstacle, size)
 	else:
 		var mesh_instance := MeshInstance3D.new()
 		var mesh := BoxMesh.new()
@@ -293,6 +316,27 @@ func _add_obstacle(parent: Node3D, at: Vector3, kind: int) -> void:
 		mesh_instance.material_override = material
 		obstacle.add_child(mesh_instance)
 	parent.add_child(obstacle)
+
+func _add_underpass_visual(parent: Node3D, beam_size: Vector3) -> void:
+	var beam := MeshInstance3D.new()
+	var beam_mesh := BoxMesh.new()
+	beam_mesh.size = beam_size
+	beam.mesh = beam_mesh
+	var beam_material := StandardMaterial3D.new()
+	beam_material.albedo_color = Color(0.82, 0.57, 0.18)
+	beam_material.roughness = 0.88
+	beam.material_override = beam_material
+	parent.add_child(beam)
+	var support_material := StandardMaterial3D.new()
+	support_material.albedo_color = Color(0.35, 0.36, 0.34)
+	for side in [-1.0, 1.0]:
+		var support := MeshInstance3D.new()
+		var support_mesh := BoxMesh.new()
+		support_mesh.size = Vector3(0.16, 1.25, 0.22)
+		support.mesh = support_mesh
+		support.position = Vector3(side * 1.38, -0.85, 0.0)
+		support.material_override = support_material
+		parent.add_child(support)
 
 func _add_slide_barrier_visual(parent: Node3D, beam_size: Vector3) -> void:
 	# Yellow-and-black striped overhead road barrier, with two metal supports and feet.
