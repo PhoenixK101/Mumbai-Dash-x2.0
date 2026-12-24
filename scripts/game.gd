@@ -309,12 +309,12 @@ func _add_segment_items(segment: Node3D, lane_count: int, index: int) -> void:
 			if lane == hazard_lane:
 				var obstacle_kind := 3 if rng.randf() < 0.16 else rng.randi_range(0, 2)
 				_add_obstacle(segment, Vector3(x, 0.75, local_z), obstacle_kind)
-			elif lane_count > 1 and row == 2 and rng.randf() < 0.035:
+			elif lane_count == 1:
+				if rng.randf() < 0.75:
+					_add_coin(segment, Vector3(x, 1.15, local_z))
+			elif row == 2 and rng.randf() < 0.035:
 				_add_powerup(segment, Vector3(x, 1.25, local_z), rng.randi_range(0, 2))
-		elif lane_count == 1:
-			if rng.randf() < 0.75:
-				_add_coin(segment, Vector3(x, 1.15, local_z))
-			elif rng.randf() < 0.55:
+			elif rng.randf() < 0.72:
 				_add_coin(segment, Vector3(x, 1.15, local_z))
 
 func _add_obstacle(parent: Node3D, at: Vector3, kind: int) -> void:
