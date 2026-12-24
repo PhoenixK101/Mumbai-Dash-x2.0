@@ -34,7 +34,7 @@ Mumbai Dash is an offline-first endless runner set in a stylized interpretation 
 | Move right | D / Right Arrow | RIGHT |
 | Jump | Space / Up Arrow | JUMP |
 | Slide | S / Down Arrow | SLIDE |
-| Restart after a run | Enter | — |
+| Pause / resume | Esc | PAUSE button |\n| Restart after a run | Enter | RUN AGAIN |
 
 ## Run the project
 
