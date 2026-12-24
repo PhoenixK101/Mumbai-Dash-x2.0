@@ -359,7 +359,7 @@ func _add_tapered_road(segment: Node3D, index: int) -> void:
 		segment.add_child(road_body)
 
 		for side in [-1.0, 1.0]:
-				var kerb_x: float = float(side) * (section_width * 0.5)
+			var kerb_x: float = float(side) * (section_width * 0.5)
 			_add_box(segment, Vector3(0.18, 0.08, section_length), Vector3(kerb_x, 0.02, section_z), kerb_color, "KerbSection")
 
 func _lanes_for_segment(index: int) -> int:
