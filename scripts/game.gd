@@ -628,6 +628,7 @@ func _add_street_props(segment: Node3D, road_width: float, index: int) -> void:
 		for side in [-1.0, 1.0]:
 			_add_box(segment, Vector3(0.22, 0.12, SEGMENT_LENGTH), Vector3(side * (road_width * 0.5 + 0.28), 0.08, 0), Color(0.88, 0.72, 0.28), "PlatformEdge")
 			_add_box(segment, Vector3(1.2, 1.0, 0.16), Vector3(side * side_x, 3.0, -13.0), Color(0.13, 0.38, 0.36), "StationSign")
+		_add_local_train_carriage(segment, road_width)
 	elif zone == 2:
 		# Flyover stretch: concrete guard rails and support columns.
 		for side in [-1.0, 1.0]:
@@ -639,6 +640,25 @@ func _add_street_props(segment: Node3D, road_width: float, index: int) -> void:
 		for side in [-1.0, 1.0]:
 			_add_box(segment, Vector3(0.25, 0.8, SEGMENT_LENGTH), Vector3(side * (road_width * 0.5 + 0.35), 0.35, 0), Color(0.76, 0.72, 0.61), "CoastalParapet")
 			_add_box(segment, Vector3(2.0, 4.0, SEGMENT_LENGTH), Vector3(side * (road_width * 0.5 + 5.0), 1.0, 0), Color(0.34, 0.58, 0.68), "SeaBackdrop")
+
+func _add_local_train_carriage(segment: Node3D, road_width: float) -> void:
+	# A Mumbai suburban-train-inspired carriage running alongside the road.
+	var train_x := road_width * 0.5 + 6.2
+	_add_box(segment, Vector3(2.7, 2.7, SEGMENT_LENGTH + 0.2), Vector3(train_x, 1.75, 0.0), Color(0.57, 0.64, 0.66), "LocalTrainCarriage")
+	_add_box(segment, Vector3(0.08, 0.18, SEGMENT_LENGTH - 0.4), Vector3(train_x - 1.38, 0.92, 0.0), Color(0.43, 0.16, 0.20), "TrainLowerStripe")
+	_add_box(segment, Vector3(0.08, 0.12, SEGMENT_LENGTH - 0.4), Vector3(train_x - 1.38, 2.82, 0.0), Color(0.78, 0.82, 0.80), "TrainUpperTrim")
+	for window_index in range(6):
+		var window_z := -16.0 + float(window_index) * 6.4
+		_add_box(segment, Vector3(0.07, 0.78, 1.72), Vector3(train_x - 1.39, 2.12, window_z), Color(0.10, 0.19, 0.24), "TrainWindow")
+	for door_z in [-9.0, 10.0]:
+		_add_box(segment, Vector3(0.075, 1.55, 1.05), Vector3(train_x - 1.40, 1.65, door_z), Color(0.42, 0.49, 0.51), "TrainDoor")
+	for rail_offset in [-0.78, 0.78]:
+		_add_box(segment, Vector3(0.12, 0.12, SEGMENT_LENGTH), Vector3(train_x + rail_offset, 0.08, 0.0), Color(0.28, 0.30, 0.31), "TrainRail")
+	for sleeper_index in range(15):
+		var sleeper_z := -18.0 + float(sleeper_index) * 2.55
+		_add_box(segment, Vector3(2.15, 0.10, 0.24), Vector3(train_x, 0.015, sleeper_z), Color(0.32, 0.25, 0.20), "TrackSleeper")
+	for bogie_z in [-13.0, 13.0]:
+		_add_box(segment, Vector3(2.35, 0.28, 2.6), Vector3(train_x, 0.38, bogie_z), Color(0.20, 0.22, 0.23), "TrainBogie")
 
 func _add_box(parent: Node3D, size: Vector3, at: Vector3, color: Color, node_name: String) -> void:
 	var instance := MeshInstance3D.new()
