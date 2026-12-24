@@ -811,7 +811,7 @@ func _setup_title_menu() -> void:
 	menu_layer.add_child(title_center)
 
 	var panel := PanelContainer.new()
-	var viewport_size := get_viewport().get_visible_rect().size
+	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
 	panel.custom_minimum_size = Vector2(minf(420.0, maxf(280.0, viewport_size.x - 32.0)), 0.0)
 	title_center.add_child(panel)
 
