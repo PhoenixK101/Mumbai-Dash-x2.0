@@ -741,25 +741,25 @@ func _show_pause_panel() -> void:
 		title.text = "RUN PAUSED"
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		title.add_theme_font_size_override("font_size", 30)
-		menu_stack.add_child(title)
+		stack.add_child(title)
 
 		var resume_button := Button.new()
 		resume_button.text = "RESUME"
 		resume_button.custom_minimum_size.y = 48
 		resume_button.pressed.connect(_toggle_pause)
-		menu_stack.add_child(resume_button)
+		stack.add_child(resume_button)
 
 		var restart := Button.new()
 		restart.text = "RESTART RUN"
 		restart.custom_minimum_size.y = 48
 		restart.pressed.connect(_restart_run)
-		menu_stack.add_child(restart)
+		stack.add_child(restart)
 
 		var main_menu := Button.new()
 		main_menu.text = "MAIN MENU"
 		main_menu.custom_minimum_size.y = 48
 		main_menu.pressed.connect(func(): get_tree().reload_current_scene())
-		menu_stack.add_child(main_menu)
+		stack.add_child(main_menu)
 	pause_panel.visible = true
 
 func _cycle_runner() -> void:
@@ -817,7 +817,7 @@ func _show_settings() -> void:
 
 		var close_button := Button.new()
 		close_button.text = "BACK"
-		close_button.pressed.connect(func(): settings_panel.visible = false)
+		close_button.pressed.connect(_close_settings)
 		settings_stack.add_child(close_button)
 	settings_panel.visible = true
 	title_shade.visible = false
@@ -855,3 +855,9 @@ func _show_challenge_complete(challenge_name: String) -> void:
 		achievement_label.text = "CHALLENGE COMPLETE: " + challenge_name
 		achievement_label.visible = true
 		achievement_timer = 3.5
+
+func _close_settings() -> void:
+	if settings_panel != null:
+		settings_panel.visible = false
+	title_shade.visible = true
+	title_center.visible = true
