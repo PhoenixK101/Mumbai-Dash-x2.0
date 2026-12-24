@@ -21,8 +21,9 @@ Mumbai Dash is an offline-first endless runner set in a stylized interpretation 
 - Gradually increasing running speed as distance increases.
 - Stylized procedural runner model with a simple running animation.
 - Procedural building palettes, shop signs, streetlights and roadside planters.
+- Rotating Mumbai-inspired market, railway-side, flyover and coastal streetscape zones.
 - Current-season label and season-appropriate ambient lighting based on the device date.
-- Score, distance, coin count, locally saved best score and lifetime coin count.
+- Score, distance, coin count, locally saved best score, lifetime coin count and permanent offline achievements for distance, coins and seasonal/area exploration.
 - Keyboard controls on Windows and on-screen touch controls on Android/iOS.
 
 ## Controls
@@ -44,7 +45,7 @@ Mumbai Dash is an offline-first endless runner set in a stylized interpretation 
 
 ## Important development status
 
-This is an evolving prototype, not a finished commercial game. The procedural geometry and character are placeholders for gameplay development. The project still needs hands-on Godot validation, Android export/device testing, visual polish, richer Mumbai locations (including railway platforms, markets, flyovers and coastal roads), proper character art/animation, audio, accessibility settings, and a more complete progression/achievement system.
+This is an evolving prototype, not a finished commercial game. The procedural geometry and character are placeholders for gameplay development. The project still needs hands-on Godot validation, Android export/device testing, visual polish, richer and more recognizable location-specific art, final character art/animation, audio, accessibility settings, a full character/outfit selection system and expanded progression.
 
 No claim is made that the current code has been runtime-tested on every device. Test the project in Godot after pulling updates and report parser errors, visual issues or control problems before treating a milestone as complete.
 
