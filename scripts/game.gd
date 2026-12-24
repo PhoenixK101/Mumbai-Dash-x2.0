@@ -11,6 +11,9 @@ var world_root: Node3D
 var hud_label: Label
 var message_label: Label
 var restart_button: Button
+var achievement_label: Label
+var achievement_timer: float = 0.0
+var unlocked_achievements: Array[String] = []
 var segments: Dictionary = {}
 var next_segment_index: int = -2
 var distance_m: float = 0.0
@@ -45,6 +48,11 @@ func _process(delta: float) -> void:
 			tutorial_time_left -= delta
 			if tutorial_time_left <= 0.0:
 				message_label.visible = false
+		if achievement_timer > 0.0:
+			achievement_timer -= delta
+			if achievement_timer <= 0.0 and achievement_label != null:
+				achievement_label.visible = false
+		_check_achievements()
 		_update_hud()
 		_maintain_segments()
 		_update_camera(delta)
@@ -120,8 +128,20 @@ func _setup_hud() -> void:
 
 	hud_label = Label.new()
 	hud_label.position = Vector2(24, 20)
-	hud_label.add_theme_font_size_override("font_size", 26)
+	hud_label.add_theme_font_size_override("font_size", 22)
 	layer.add_child(hud_label)
+
+	achievement_label = Label.new()
+	achievement_label.anchor_left = 1.0
+	achievement_label.anchor_right = 1.0
+	achievement_label.offset_left = -340.0
+	achievement_label.offset_right = -24.0
+	achievement_label.offset_top = 22.0
+	achievement_label.offset_bottom = 62.0
+	achievement_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	achievement_label.add_theme_font_size_override("font_size", 18)
+	achievement_label.visible = false
+	layer.add_child(achievement_label)
 
 	message_label = Label.new()
 	message_label.anchor_left = 0.5
@@ -496,16 +516,47 @@ func _update_camera(delta: float) -> void:
 	camera.global_position = camera.global_position.lerp(target, follow_weight)
 	camera.look_at(Vector3(0.0, player.global_position.y + 0.9, player.global_position.z - 4.0), Vector3.UP)
 
+func _check_achievements() -> void:
+	if distance_m >= 100.0:
+		_unlock_achievement("first_100", "Achievement unlocked: First 100m")
+	if distance_m >= 500.0:
+		_unlock_achievement("street_explorer", "Achievement unlocked: Street Explorer")
+	if distance_m >= 1000.0:
+		_unlock_achievement("distance_runner", "Achievement unlocked: Distance Runner")
+	if coins >= 25:
+		_unlock_achievement("coin_collector", "Achievement unlocked: Coin Collector")
+	if posmod(floori(float(active_segment_index) / 6.0), 4) == 1 and distance_m >= 250.0:
+		_unlock_achievement("railway_explorer", "Achievement unlocked: Railway Explorer")
+	if season_name == "Monsoon" and distance_m >= 250.0:
+		_unlock_achievement("monsoon_runner", "Achievement unlocked: Monsoon Runner")
+	if season_name == "Winter" and distance_m >= 250.0:
+		_unlock_achievement("winter_runner", "Achievement unlocked: Winter Morning Runner")
+
+func _unlock_achievement(achievement_id: String, display_text: String) -> void:
+	if unlocked_achievements.has(achievement_id):
+		return
+	unlocked_achievements.append(achievement_id)
+	if achievement_label != null:
+		achievement_label.text = display_text
+		achievement_label.visible = true
+		achievement_timer = 3.5
+	_save_progress()
+
 func _load_progress() -> void:
 	var save_data := ConfigFile.new()
 	if save_data.load("user://mumbai_dash.cfg") == OK:
 		high_score = int(save_data.get_value("progress", "high_score", 0))
 		lifetime_coins = int(save_data.get_value("progress", "lifetime_coins", 0))
+		var saved_achievements: Variant = save_data.get_value("progress", "achievements", [])
+		if saved_achievements is Array:
+			for achievement_id in saved_achievements:
+				unlocked_achievements.append(str(achievement_id))
 
 func _save_progress() -> void:
 	var save_data := ConfigFile.new()
 	save_data.set_value("progress", "high_score", high_score)
 	save_data.set_value("progress", "lifetime_coins", lifetime_coins)
+	save_data.set_value("progress", "achievements", unlocked_achievements)
 	save_data.save("user://mumbai_dash.cfg")
 
 func _update_hud() -> void:
