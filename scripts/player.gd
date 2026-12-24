@@ -25,6 +25,7 @@ var helmet_charges: int = 0
 var rain_gear_timer: float = 0.0
 var was_on_floor: bool = true
 var landing_bounce: float = 0.0
+var slide_blend: float = 0.0
 
 var visual_root: Node3D
 var torso: MeshInstance3D
@@ -164,44 +165,63 @@ func _update_run_animation(delta: float) -> void:
 		return
 
 	landing_bounce = move_toward(landing_bounce, 0.0, delta * 5.5)
-
-	if is_sliding:
-		visual_root.position.y = -0.34
-		visual_root.rotation.x = -0.28
-		visual_root.rotation.z = move_toward(visual_root.rotation.z, 0.0, delta * 7.0)
-		left_arm.rotation.x = -1.05
-		right_arm.rotation.x = -1.05
-		left_leg.rotation.x = 0.15
-		right_leg.rotation.x = -0.15
-		return
+	slide_blend = move_toward(slide_blend, 1.0 if is_sliding else 0.0, delta * 9.0)
 
 	var lane_lean := clampf(-velocity.x / max_lane_speed, -1.0, 1.0) * 0.10
-	visual_root.rotation.z = lerpf(visual_root.rotation.z, lane_lean, 1.0 - exp(-10.0 * delta))
+	var run_root_y := 0.0
+	var run_root_pitch := 0.0
+	var run_torso_pitch := -0.035
+	var run_head_pitch := 0.025
+	var run_left_arm := 0.0
+	var run_right_arm := 0.0
+	var run_left_leg := 0.0
+	var run_right_leg := 0.0
 
 	if is_on_floor():
-		run_phase += delta * 10.5
+		run_phase += delta * 11.5
 		var stride := sin(run_phase)
 		var opposite_stride := sin(run_phase + PI)
-		left_leg.rotation.x = stride * 0.62
-		right_leg.rotation.x = opposite_stride * 0.62
-		left_arm.rotation.x = opposite_stride * 0.48
-		right_arm.rotation.x = stride * 0.48
-		var bounce := absf(sin(run_phase * 2.0)) * 0.045
-		visual_root.position.y = bounce - landing_bounce * 0.07
-		visual_root.rotation.x = landing_bounce * 0.045
-		torso.rotation.x = -0.035
-		head.rotation.x = 0.025
+		# Slightly stronger foot lift and counter-swing make the run easier to read.
+		run_left_leg = stride * 0.72
+		run_right_leg = opposite_stride * 0.72
+		run_left_arm = opposite_stride * 0.58
+		run_right_arm = stride * 0.58
+		run_root_y = absf(sin(run_phase * 2.0)) * 0.055 - landing_bounce * 0.07
+		run_root_pitch = -0.025 + landing_bounce * 0.045
 	else:
-		# A compact airborne pose with arms balancing and knees slightly tucked.
 		var jump_amount := clampf(velocity.y / jump_velocity, -1.0, 1.0)
-		left_arm.rotation.x = lerpf(-0.85, -0.35, maxf(jump_amount, 0.0))
-		right_arm.rotation.x = left_arm.rotation.x
-		left_leg.rotation.x = -0.38
-		right_leg.rotation.x = -0.18
-		visual_root.position.y = 0.015
-		visual_root.rotation.x = -0.08
-		torso.rotation.x = -0.06
-		head.rotation.x = 0.02
+		run_left_arm = lerpf(-0.85, -0.35, maxf(jump_amount, 0.0))
+		run_right_arm = run_left_arm
+		run_left_leg = -0.38
+		run_right_leg = -0.18
+		run_root_y = 0.015
+		run_root_pitch = -0.08
+		run_torso_pitch = -0.06
+		run_head_pitch = 0.02
+
+	# A low forward dive with tucked knees and arms swept back.
+	# Blend into and out of the pose instead of snapping between animations.
+	var dive_arm_swing := sin(run_phase * 2.0) * 0.08
+	var dive_root_y := -0.38
+	var dive_root_pitch := -0.40
+	var dive_torso_pitch := -0.18
+	var dive_head_pitch := 0.10
+	var dive_left_arm := -1.20 + dive_arm_swing
+	var dive_right_arm := -1.05 - dive_arm_swing
+	var dive_left_leg := -0.78
+	var dive_right_leg := -0.48
+
+	visual_root.position.y = lerpf(run_root_y, dive_root_y, slide_blend)
+	visual_root.rotation.x = lerpf(run_root_pitch, dive_root_pitch, slide_blend)
+	visual_root.rotation.z = lerpf(lane_lean, 0.0, slide_blend)
+	torso.rotation.x = lerpf(run_torso_pitch, dive_torso_pitch, slide_blend)
+	head.rotation.x = lerpf(run_head_pitch, dive_head_pitch, slide_blend)
+	left_arm.rotation.x = lerpf(run_left_arm, dive_left_arm, slide_blend)
+	right_arm.rotation.x = lerpf(run_right_arm, dive_right_arm, slide_blend)
+	left_arm.rotation.z = lerpf(0.0, -0.12, slide_blend)
+	right_arm.rotation.z = lerpf(0.0, 0.12, slide_blend)
+	left_leg.rotation.x = lerpf(run_left_leg, dive_left_leg, slide_blend)
+	right_leg.rotation.x = lerpf(run_right_leg, dive_right_leg, slide_blend)
 
 func set_lane_count(value: int) -> void:
 	var new_count := clampi(value, 1, 5)
