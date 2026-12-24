@@ -176,6 +176,16 @@ func _setup_hud() -> void:
 		_add_touch_button(layer, "RIGHT", -280, player.move_right)
 		_add_touch_button(layer, "JUMP", -190, player.jump)
 		_add_touch_button(layer, "SLIDE", -100, player.slide)
+		var pause_button := Button.new()
+		pause_button.text = "PAUSE"
+		pause_button.anchor_left = 1.0
+		pause_button.anchor_right = 1.0
+		pause_button.offset_left = -112.0
+		pause_button.offset_right = -24.0
+		pause_button.offset_top = 24.0
+		pause_button.offset_bottom = 68.0
+		pause_button.pressed.connect(_toggle_pause)
+		layer.add_child(pause_button)
 		restart_button = Button.new()
 		restart_button.text = "RUN AGAIN"
 		restart_button.anchor_left = 0.5
