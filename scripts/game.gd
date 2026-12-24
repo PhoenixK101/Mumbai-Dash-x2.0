@@ -173,7 +173,7 @@ func _create_segment(index: int) -> void:
 
 	if lane_count > 1:
 		for lane in range(1, lane_count):
-			var x := (float(lane) - float(lane_count) * 0.5) * 3.0 + 1.5
+			var x := (float(lane) - float(lane_count) * 0.5) * 3.0
 			_add_box(segment, Vector3(0.045, 0.025, SEGMENT_LENGTH - 1.0), Vector3(x, 0.0, 0), Color(0.82, 0.72, 0.57), "LaneMark")
 
 	_add_street_props(segment, road_width, index)
@@ -279,16 +279,16 @@ func _add_box(parent: Node3D, size: Vector3, at: Vector3, color: Color, node_nam
 	parent.add_child(instance)
 
 func _update_camera(delta: float) -> void:
-	# Follow most of the forward motion but only part of the runner's side-to-side movement.
-	# Exponential smoothing keeps camera response consistent at different frame rates.
+	# Keep the camera centered on the road so lane changes do not rotate the view.
+	# Only follow the runner vertically and forward; smooth using frame-rate-independent damping.
 	var follow_weight := 1.0 - exp(-5.0 * delta)
 	var target := Vector3(
-		player.global_position.x * 0.45,
+		0.0,
 		player.global_position.y + 5.0,
 		player.global_position.z + 9.5
 	)
 	camera.global_position = camera.global_position.lerp(target, follow_weight)
-	camera.look_at(player.global_position + Vector3(0.0, 1.0, -7.0), Vector3.UP)
+	camera.look_at(Vector3(0.0, player.global_position.y + 1.0, player.global_position.z - 7.0), Vector3.UP)
 
 func _update_hud() -> void:
 	hud_label.text = "MUMBAI DASH     Distance: %dm     Coins: %d" % [int(distance_m), coins]
