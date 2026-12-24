@@ -178,15 +178,15 @@ func _update_run_animation(delta: float) -> void:
 	var run_right_leg := 0.0
 
 	if is_on_floor():
-		run_phase += delta * 11.5
+		run_phase += delta * 9.8
 		var stride := sin(run_phase)
 		var opposite_stride := sin(run_phase + PI)
 		# Slightly stronger foot lift and counter-swing make the run easier to read.
-		run_left_leg = stride * 0.72
-		run_right_leg = opposite_stride * 0.72
-		run_left_arm = opposite_stride * 0.58
-		run_right_arm = stride * 0.58
-		run_root_y = absf(sin(run_phase * 2.0)) * 0.055 - landing_bounce * 0.07
+		run_left_leg = stride * 0.56
+		run_right_leg = opposite_stride * 0.56
+		run_left_arm = opposite_stride * 0.40
+		run_right_arm = stride * 0.40
+		run_root_y = absf(sin(run_phase * 2.0)) * 0.028 - landing_bounce * 0.07
 		run_root_pitch = -0.025 + landing_bounce * 0.045
 	else:
 		var jump_amount := clampf(velocity.y / jump_velocity, -1.0, 1.0)
@@ -202,14 +202,14 @@ func _update_run_animation(delta: float) -> void:
 	# A low forward dive with tucked knees and arms swept back.
 	# Blend into and out of the pose instead of snapping between animations.
 	var dive_arm_swing := sin(run_phase * 2.0) * 0.08
-	var dive_root_y := -0.38
-	var dive_root_pitch := -0.40
-	var dive_torso_pitch := -0.18
-	var dive_head_pitch := 0.10
-	var dive_left_arm := -1.20 + dive_arm_swing
-	var dive_right_arm := -1.05 - dive_arm_swing
-	var dive_left_leg := -0.78
-	var dive_right_leg := -0.48
+	var dive_root_y := -0.24
+	var dive_root_pitch := -0.18
+	var dive_torso_pitch := -0.08
+	var dive_head_pitch := 0.03
+	var dive_left_arm := -0.72 + dive_arm_swing * 0.4
+	var dive_right_arm := -0.68 - dive_arm_swing * 0.4
+	var dive_left_leg := -0.34
+	var dive_right_leg := -0.22
 
 	visual_root.position.y = lerpf(run_root_y, dive_root_y, slide_blend)
 	visual_root.rotation.x = lerpf(run_root_pitch, dive_root_pitch, slide_blend)
