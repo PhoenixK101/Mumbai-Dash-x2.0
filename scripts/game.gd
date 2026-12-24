@@ -486,6 +486,7 @@ func _on_coin_body_entered(body: Node3D, coin: Area3D) -> void:
 		coins += 1
 		lifetime_coins += 1
 		coin.queue_free()
+		_save_progress()
 		_update_hud()
 
 func _add_street_props(segment: Node3D, road_width: float, index: int) -> void:
@@ -593,12 +594,14 @@ func _load_progress() -> void:
 		high_score = int(save_data.get_value("progress", "high_score", 0))
 		selected_runner = clampi(int(save_data.get_value("progress", "selected_runner", 0)), 0, 3)
 		settings_master_volume = clampf(float(save_data.get_value("settings", "master_volume", 0.8)), 0.0, 1.0)
-	settings_camera_fov = clampf(float(save_data.get_value("settings", "camera_fov", 60.0)), 50.0, 68.0)
+		settings_camera_fov = clampf(float(save_data.get_value("settings", "camera_fov", 60.0)), 50.0, 68.0)
 		lifetime_coins = int(save_data.get_value("progress", "lifetime_coins", 0))
 		var saved_achievements: Variant = save_data.get_value("progress", "achievements", [])
 		if saved_achievements is Array:
 			for achievement_id in saved_achievements:
 				unlocked_achievements.append(str(achievement_id))
+	else:
+		settings_camera_fov = 60.0
 
 func _save_progress() -> void:
 	var save_data := ConfigFile.new()
