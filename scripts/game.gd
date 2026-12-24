@@ -49,6 +49,7 @@ var run_best_distance: float = 0.0
 var game_over_panel: PanelContainer
 var run_summary_label: Label
 var powerup_status_label: Label
+var career_label: Label
 
 func _ready() -> void:
 	_load_progress()
@@ -575,6 +576,10 @@ func _update_camera(delta: float) -> void:
 	camera.look_at(Vector3(0.0, player.global_position.y + 0.9, player.global_position.z - 4.0), Vector3.UP)
 
 func _check_achievements() -> void:
+	if total_runs >= 1:
+		_unlock_achievement("first_run", "Achievement unlocked: First Run")
+	if lifetime_coins >= 100:
+		_unlock_achievement("century_coins", "Achievement unlocked: 100 Lifetime Coins")
 	if distance_m >= 100.0:
 		_unlock_achievement("first_100", "Achievement unlocked: First 100m")
 	if distance_m >= 500.0:
@@ -641,6 +646,9 @@ func _save_progress() -> void:
 	if save_error != OK:
 		push_warning("Mumbai Dash could not save progress. Error: %s" % save_error)
 
+func _career_stats_text() -> String:
+	return "CAREER  •  RUNS %d  •  TOTAL DISTANCE %dm\nLIFETIME COINS %d  •  BEST COINS IN A RUN %d\nACHIEVEMENTS %d/9" % [total_runs, int(total_distance_m), lifetime_coins, best_coin_run, unlocked_achievements.size()]
+
 func _update_hud() -> void:
 	if hud_label == null:
 		return
@@ -659,13 +667,12 @@ func _on_player_hit() -> void:
 	high_score = maxi(high_score, score)
 	_save_progress()
 	message_label.visible = true
-	message_label.text = "RUN OVER\nDistance: %dm   Coins: %d   Score: %d\nPersonal best: %d" % [int(distance_m), coins, score, high_score]
+	message_label.text = "RUN OVER\nDistance: %dm   Coins: %d   Score: %d\nPersonal best: %d\nCareer: %d runs  •  %dm total  •  %d lifetime coins" % [int(distance_m), coins, score, high_score, total_runs, int(total_distance_m), lifetime_coins]
 	if powerup_status_label != null:
 		powerup_status_label.visible = false
 	if restart_button != null:
 		restart_button.visible = true
-	if run_summary_label != null:
-		run_summary_label.text = "RUN SUMMARY\nDistance: %dm     Coins: %d\nScore: %d     Best: %d\nTotal runs: %d     Lifetime coins: %d" % [int(distance_m), coins, score, high_score, total_runs, lifetime_coins]
+
 
 func _setup_title_menu() -> void:
 	menu_layer = CanvasLayer.new()
@@ -747,6 +754,12 @@ func _setup_title_menu() -> void:
 	record.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	record.add_theme_font_size_override("font_size", 15)
 	menu_stack.add_child(record)
+
+	career_label = Label.new()
+	career_label.text = _career_stats_text()
+	career_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	career_label.add_theme_font_size_override("font_size", 13)
+	menu_stack.add_child(career_label)
 
 func _start_run() -> void:
 	if game_started:
