@@ -10,7 +10,7 @@ signal hit_obstacle
 @export var max_lane_speed: float = 10.0
 @export var lane_change_gain: float = 9.0
 @export var lateral_acceleration: float = 48.0
-@export var jump_velocity: float = 9.0
+@export var jump_velocity: float = 10.2
 @export var slide_duration: float = 0.65
 
 var lane_index: int = 1
@@ -119,11 +119,11 @@ func _set_capsule_height(value: float) -> void:
 	if collider and collider.shape is CapsuleShape3D:
 		var shape := collider.shape as CapsuleShape3D
 		shape.height = value
-		collider.position.y = (standing_height - value) * 0.5
+		collider.position.y = -(standing_height - value) * 0.5
 	if visual and visual.mesh is CapsuleMesh:
 		var mesh := visual.mesh as CapsuleMesh
 		mesh.height = value
-		visual.position.y = (standing_height - value) * 0.5
+		visual.position.y = -(standing_height - value) * 0.5
 
 func _sync_lane_index() -> void:
 	lane_index = clampi(lane_index, 0, lane_count - 1)
