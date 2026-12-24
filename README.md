@@ -58,7 +58,7 @@ The project has a playable prototype foundation, but it is **not yet a release-r
 - Full playtesting and gameplay balancing on actual Windows and Android devices.
 - More detailed authored Mumbai environments, vehicles, trains, signage and background landmarks.
 - Higher-quality character models, animation polish and visual effects.
-- Original sound effects, music and audio mixing.
+- Original procedural gameplay sound effects are generated in-engine; a composed background soundtrack, ambient city layers and final audio mixing remain to be added.
 - Expanded missions, unlock progression and a proper collection screen.
 - Android export configuration, performance profiling, device compatibility testing and store-ready assets.
 - Accessibility checks, save-data testing and bug fixing.
