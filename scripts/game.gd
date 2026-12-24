@@ -158,19 +158,48 @@ func _create_segment(index: int) -> void:
 	segments[index] = segment
 
 	var lane_count := _lanes_for_segment(index)
-	var road_width := float(lane_count) * 3.0 + 1.4
-	_add_box(segment, Vector3(road_width, 0.35, SEGMENT_LENGTH), Vector3(0, -0.2, 0), Color(0.34, 0.25, 0.21), "Road")
-	var road_body := StaticBody3D.new()
-	road_body.name = "RoadCollision"
-	var road_shape_node := CollisionShape3D.new()
-	var road_shape := BoxShape3D.new()
-	road_shape.size = Vector3(road_width, 0.35, SEGMENT_LENGTH)
-	road_shape_node.shape = road_shape
-	road_shape_node.position = Vector3(0, -0.2, 0)
-	road_body.add_child(road_shape_node)
-	segment.add_child(road_body)
-	_add_box(segment, Vector3(0.18, 0.08, SEGMENT_LENGTH), Vector3(-road_width * 0.5, 0.02, 0), Color(0.88, 0.72, 0.48), "Kerb")
-	_add_box(segment, Vector3(0.18, 0.08, SEGMENT_LENGTH), Vector3(road_width * 0.5, 0.02, 0), Color(0.88, 0.72, 0.48), "Kerb")
+	var road_width := _road_width_for_segment(index)
+	_add_tapered_road(segment, index)
+	_add_street_props(segment, road_width, index)
+	_add_segment_items(segment, lane_count, index)
+
+func _road_width_for_lane_count(value: int) -> float:
+	return float(value) * 3.0 + 1.4
+
+func _road_width_for_segment(index: int) -> float:
+	return _road_width_for_lane_count(_lanes_for_segment(index))
+
+func _add_tapered_road(segment: Node3D, index: int) -> void:
+	# Match the width at shared segment edges, then interpolate through each segment.
+	var center_width := _road_width_for_segment(index)
+	var rear_width := lerpf(_road_width_for_segment(index - 1), center_width, 0.5)
+	var forward_width := lerpf(center_width, _road_width_for_segment(index + 1), 0.5)
+	var road_color := Color(0.34, 0.25, 0.21)
+	var kerb_color := Color(0.88, 0.72, 0.48)
+	var sections := 12
+	for section in range(sections):
+		var t0 := float(section) / float(sections)
+		var t1 := float(section + 1) / float(sections)
+		var width0 := lerpf(rear_width, forward_width, t0)
+		var width1 := lerpf(rear_width, forward_width, t1)
+		var section_width := (width0 + width1) * 0.5
+		var section_z := SEGMENT_LENGTH * (0.5 - (float(section) + 0.5) / float(sections))
+		var section_length := SEGMENT_LENGTH / float(sections) + 0.04
+		_add_box(segment, Vector3(section_width, 0.35, section_length), Vector3(0, -0.2, section_z), road_color, "RoadSection")
+		var road_body := StaticBody3D.new()
+		road_body.name = "RoadCollisionSection"
+		var shape_node := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(section_width, 0.35, section_length)
+		shape_node.shape = shape
+		shape_node.position = Vector3(0, -0.2, 0)
+		road_body.position = Vector3(0, 0, section_z)
+		road_body.add_child(shape_node)
+		segment.add_child(road_body)
+		for side in [-1.0, 1.0]:
+			var edge_width := width0 if side < 0.0 else width1
+			var kerb_x := side * (section_width * 0.5)
+			_add_box(segment, Vector3(0.18, 0.08, section_length), Vector3(kerb_x, 0.02, section_z), kerb_color, "KerbSection")
 
 	if lane_count > 1:
 		for lane in range(1, lane_count):
