@@ -31,6 +31,16 @@ var menu_layer: CanvasLayer
 var title_shade: ColorRect
 var title_center: CenterContainer
 var pause_panel: PanelContainer
+var menu_stack: VBoxContainer
+var runner_name_label: Label
+var challenge_label: Label
+var settings_panel: PanelContainer
+var selected_runner: int = 0
+var run_time: float = 0.0
+var challenge_distance_done: bool = false
+var challenge_coin_done: bool = false
+var challenge_time_done: bool = false
+var settings_master_volume: float = 0.8
 
 func _ready() -> void:
 	_load_progress()
@@ -40,6 +50,8 @@ func _ready() -> void:
 	_setup_hud()
 	_setup_input()
 	_setup_title_menu()
+	_set_master_volume(settings_master_volume)
+	player.set_runner_style(selected_runner)
 	for index in range(-2, 5):
 		_create_segment(index)
 	next_segment_index = 5
@@ -61,6 +73,8 @@ func _process(delta: float) -> void:
 			achievement_timer -= delta
 			if achievement_timer <= 0.0 and achievement_label != null:
 				achievement_label.visible = false
+		run_time += delta
+		_update_challenges()
 		_check_achievements()
 		_update_hud()
 		_maintain_segments()
@@ -576,6 +590,8 @@ func _load_progress() -> void:
 	var save_data := ConfigFile.new()
 	if save_data.load("user://mumbai_dash.cfg") == OK:
 		high_score = int(save_data.get_value("progress", "high_score", 0))
+		selected_runner = clampi(int(save_data.get_value("progress", "selected_runner", 0)), 0, 3)
+		settings_master_volume = clampf(float(save_data.get_value("settings", "master_volume", 0.8)), 0.0, 1.0)
 		lifetime_coins = int(save_data.get_value("progress", "lifetime_coins", 0))
 		var saved_achievements: Variant = save_data.get_value("progress", "achievements", [])
 		if saved_achievements is Array:
@@ -585,6 +601,8 @@ func _load_progress() -> void:
 func _save_progress() -> void:
 	var save_data := ConfigFile.new()
 	save_data.set_value("progress", "high_score", high_score)
+	save_data.set_value("progress", "selected_runner", selected_runner)
+	save_data.set_value("settings", "master_volume", settings_master_volume)
 	save_data.set_value("progress", "lifetime_coins", lifetime_coins)
 	save_data.set_value("progress", "achievements", unlocked_achievements)
 	save_data.save("user://mumbai_dash.cfg")
@@ -622,46 +640,68 @@ func _setup_title_menu() -> void:
 	panel.custom_minimum_size = Vector2(420, 0)
 	title_center.add_child(panel)
 
-	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 14)
-	panel.add_child(stack)
+	menu_stack = VBoxContainer.new()
+	menu_stack.add_theme_constant_override("separation", 14)
+	panel.add_child(menu_stack)
 
 	var title := Label.new()
 	title.text = "MUMBAI DASH"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 42)
-	stack.add_child(title)
+	menu_stack.add_child(title)
 
 	var subtitle := Label.new()
 	subtitle.text = "THE CITY IS YOUR RUNWAY"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.add_theme_font_size_override("font_size", 15)
-	stack.add_child(subtitle)
+	menu_stack.add_child(subtitle)
 
 	var details := Label.new()
 	details.text = "Run through changing Mumbai streets.\nDodge, jump, slide and collect coins."
 	details.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	details.add_theme_font_size_override("font_size", 17)
-	stack.add_child(details)
+	menu_stack.add_child(details)
+
+	runner_name_label = Label.new()
+	runner_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	runner_name_label.add_theme_font_size_override("font_size", 17)
+	menu_stack.add_child(runner_name_label)
+	_update_runner_label()
+
+	var runner_button := Button.new()
+	runner_button.text = "CHANGE RUNNER"
+	runner_button.pressed.connect(_cycle_runner)
+	menu_stack.add_child(runner_button)
 
 	var start_button := Button.new()
 	start_button.text = "START RUN"
 	start_button.custom_minimum_size = Vector2(0, 54)
 	start_button.add_theme_font_size_override("font_size", 22)
 	start_button.pressed.connect(_start_run)
-	stack.add_child(start_button)
+	menu_stack.add_child(start_button)
+
+	var settings_button := Button.new()
+	settings_button.text = "SETTINGS"
+	settings_button.pressed.connect(_show_settings)
+	menu_stack.add_child(settings_button)
+
+	challenge_label = Label.new()
+	challenge_label.text = "CHALLENGES  •  300m run  •  15 coins  •  60 seconds"
+	challenge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	challenge_label.add_theme_font_size_override("font_size", 13)
+	menu_stack.add_child(challenge_label)
 
 	var controls := Label.new()
 	controls.text = "A / D or ← / →  Move     SPACE / ↑  Jump\nS / ↓  Slide     ESC  Pause"
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	controls.add_theme_font_size_override("font_size", 14)
-	stack.add_child(controls)
+	menu_stack.add_child(controls)
 
 	var record := Label.new()
 	record.text = "PERSONAL BEST  %d" % high_score
 	record.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	record.add_theme_font_size_override("font_size", 15)
-	stack.add_child(record)
+	menu_stack.add_child(record)
 
 func _start_run() -> void:
 	if game_started:
@@ -701,23 +741,117 @@ func _show_pause_panel() -> void:
 		title.text = "RUN PAUSED"
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		title.add_theme_font_size_override("font_size", 30)
-		stack.add_child(title)
+		menu_stack.add_child(title)
 
 		var resume_button := Button.new()
 		resume_button.text = "RESUME"
 		resume_button.custom_minimum_size.y = 48
 		resume_button.pressed.connect(_toggle_pause)
-		stack.add_child(resume_button)
+		menu_stack.add_child(resume_button)
 
 		var restart := Button.new()
 		restart.text = "RESTART RUN"
 		restart.custom_minimum_size.y = 48
 		restart.pressed.connect(_restart_run)
-		stack.add_child(restart)
+		menu_stack.add_child(restart)
 
 		var main_menu := Button.new()
 		main_menu.text = "MAIN MENU"
 		main_menu.custom_minimum_size.y = 48
 		main_menu.pressed.connect(func(): get_tree().reload_current_scene())
-		stack.add_child(main_menu)
+		menu_stack.add_child(main_menu)
 	pause_panel.visible = true
+
+func _cycle_runner() -> void:
+	selected_runner = posmod(selected_runner + 1, 4)
+	player.set_runner_style(selected_runner)
+	_update_runner_label()
+	_save_progress()
+
+func _update_runner_label() -> void:
+	if runner_name_label == null:
+		return
+	var names := ["COMMUTER", "STREET PHOTOGRAPHER", "CRICKET FAN", "DELIVERY RIDER"]
+	runner_name_label.text = "RUNNER: " + names[selected_runner]
+
+func _show_settings() -> void:
+	if settings_panel == null:
+		settings_panel = PanelContainer.new()
+		settings_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		settings_panel.position = Vector2(-210, -165)
+		settings_panel.custom_minimum_size = Vector2(420, 330)
+		menu_layer.add_child(settings_panel)
+		var settings_stack := VBoxContainer.new()
+		settings_stack.add_theme_constant_override("separation", 14)
+		settings_panel.add_child(settings_stack)
+
+		var heading := Label.new()
+		heading.text = "SETTINGS"
+		heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		heading.add_theme_font_size_override("font_size", 28)
+		settings_stack.add_child(heading)
+
+		var volume_label := Label.new()
+		volume_label.text = "MASTER VOLUME"
+		settings_stack.add_child(volume_label)
+
+		var volume_slider := HSlider.new()
+		volume_slider.min_value = 0.0
+		volume_slider.max_value = 1.0
+		volume_slider.step = 0.05
+		volume_slider.value = settings_master_volume
+		volume_slider.value_changed.connect(_set_master_volume)
+		settings_stack.add_child(volume_slider)
+
+		var fov_label := Label.new()
+		fov_label.text = "CAMERA FIELD OF VIEW"
+		settings_stack.add_child(fov_label)
+
+		var fov_slider := HSlider.new()
+		fov_slider.min_value = 50.0
+		fov_slider.max_value = 68.0
+		fov_slider.step = 1.0
+		fov_slider.value = camera.fov
+		fov_slider.value_changed.connect(_set_camera_fov)
+		settings_stack.add_child(fov_slider)
+
+		var close_button := Button.new()
+		close_button.text = "BACK"
+		close_button.pressed.connect(func(): settings_panel.visible = false)
+		settings_stack.add_child(close_button)
+	settings_panel.visible = true
+	title_shade.visible = false
+	title_center.visible = false
+
+func _set_master_volume(value: float) -> void:
+	settings_master_volume = value
+	var bus_index := AudioServer.get_bus_index("Master")
+	if bus_index >= 0:
+		AudioServer.set_bus_volume_db(bus_index, linear_to_db(maxf(value, 0.001)))
+	_save_progress()
+
+func _set_camera_fov(value: float) -> void:
+	camera.fov = value
+
+func _update_challenges() -> void:
+	if not challenge_distance_done and distance_m >= 300.0:
+		challenge_distance_done = true
+		_show_challenge_complete("300m DISTANCE")
+	if not challenge_coin_done and coins >= 15:
+		challenge_coin_done = true
+		_show_challenge_complete("15 COINS")
+	if not challenge_time_done and run_time >= 60.0:
+		challenge_time_done = true
+		_show_challenge_complete("60 SECOND SURVIVAL")
+	if challenge_label != null:
+		challenge_label.text = "CHALLENGES  •  300m %s  •  15 coins %s  •  60s %s" % [
+			"✓" if challenge_distance_done else "○",
+			"✓" if challenge_coin_done else "○",
+			"✓" if challenge_time_done else "○"
+		]
+
+func _show_challenge_complete(challenge_name: String) -> void:
+	if achievement_label != null:
+		achievement_label.text = "CHALLENGE COMPLETE: " + challenge_name
+		achievement_label.visible = true
+		achievement_timer = 3.5
